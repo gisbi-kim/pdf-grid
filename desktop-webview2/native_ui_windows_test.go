@@ -52,7 +52,7 @@ func TestNativeUI(t *testing.T) {
 	})
 	os.MkdirAll(profile, 0700)
 	a := &app{token: randomToken(), instanceToken: randomToken()}
-	setupBytes, err := os.ReadFile("PDF-Grid-Desktop-Setup-1.7.0.exe")
+	setupBytes, err := os.ReadFile("PDF-Grid-Desktop-Setup-1.7.1.exe")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,18 +173,26 @@ func TestNativeUI(t *testing.T) {
 				})
 				return nil
 			}
-			if stage == "close-tab" || stage == "reopen-tab" {
+			var tabKey uintptr
+			switch stage {
+			case "close-tab":
+				tabKey = 0x57 // W
+			case "reopen-tab":
+				tabKey = 0x54 // T
+			case "next-tab", "previous-tab":
+				tabKey = 0x09 // Tab
+			}
+			if tabKey != 0 {
+				shift := stage == "reopen-tab" || stage == "previous-tab"
 				w.Dispatch(func() {
 					user32.NewProc("SetForegroundWindow").Call(uintptr(w.Window()))
 					user32.NewProc("keybd_event").Call(0x11, 0, 0, 0)
-					key := uintptr(0x57)
-					if stage == "reopen-tab" {
-						key = 0x54
+					if shift {
 						user32.NewProc("keybd_event").Call(0x10, 0, 0, 0)
 					}
-					user32.NewProc("keybd_event").Call(key, 0, 0, 0)
-					user32.NewProc("keybd_event").Call(key, 0, 2, 0)
-					if stage == "reopen-tab" {
+					user32.NewProc("keybd_event").Call(tabKey, 0, 0, 0)
+					user32.NewProc("keybd_event").Call(tabKey, 0, 2, 0)
+					if shift {
 						user32.NewProc("keybd_event").Call(0x10, 0, 2, 0)
 					}
 					user32.NewProc("keybd_event").Call(0x11, 0, 2, 0)

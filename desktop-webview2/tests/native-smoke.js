@@ -125,6 +125,15 @@
      await nativeTestStage('assert-window');
     }
    }
+   const tabOrder=[...document.querySelectorAll('#pdfTabList [role=tab]')];
+   tabOrder.at(-1).click();
+   const lastViewer=document.getElementById(tabOrder.at(-1).getAttribute('aria-controls')).querySelector('iframe').contentDocument;
+   await until(()=>lastViewer.querySelector('#stage.ready'));
+   lastViewer.querySelector('#searchInput').focus();
+   for(const [shortcut,target] of [['next-tab',0],['next-tab',1],['previous-tab',0],['previous-tab',-1]]){
+    await nativeTestStage(shortcut);
+    await until(()=>tabOrder.at(target).getAttribute('aria-selected')==='true');
+   }
    let lastClosed;
    for(const focus of ['pdf','ribbon','search']){
     const active=document.querySelector('#pdfTabList [aria-selected="true"]'),before=document.querySelectorAll('#pdfTabList [role=tab]').length;

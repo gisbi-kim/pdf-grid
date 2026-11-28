@@ -1,4 +1,8 @@
-PDF Grid 1.7.0 for Windows 10/11 x64
+PDF Grid 1.7.1 for Windows 10/11 x64
+
+- Press Ctrl+Tab or Ctrl+Shift+Tab to select the next or previous PDF tab. Both shortcuts wrap at either end of the tab bar and work while the PDF search field has focus.
+
+### Previous changes
 
 - Open at least three PDFs and choose **3개 나란히** to view three documents. Each pane scrolls and zooms independently. Drag tabs onto any pane and use the two dividers to resize them. Restarting the app restores all three panes and their widths. Closing a visible PDF leaves the other two side by side.
 

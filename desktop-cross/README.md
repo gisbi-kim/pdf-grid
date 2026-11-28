@@ -4,7 +4,7 @@ This Electron host packages the same generated PDF UI used by the Windows WebVie
 
 Install from the [downloads table](../README.md#설치). The Mac app supports Apple Silicon and Intel on macOS 13+. The Ubuntu package targets 24.04 LTS on amd64. PDF Grid registers as an available viewer for PDF files. The installed app accepts local PDFs up to 100 MB via the native picker and OS open events.
 
-macOS supports Command+W to close the active tab, Command+Shift+T to restore a closed tab and Command+R to reread the PDF. Ctrl equivalents also work. Ubuntu uses the existing Ctrl shortcuts. Window placement, source-path mappings and open PDF snapshots are stored in the PDF Grid application profile. OS window-manager policy can affect position restoration. Updates are installed manually from a new DMG or DEB.
+Use Ctrl+Tab and Ctrl+Shift+Tab on both platforms to move to the next or previous PDF tab. macOS supports Command+W to close the active tab, Command+Shift+T to restore a closed tab and Command+R to reread the PDF. Ctrl equivalents also work. Ubuntu uses the existing Ctrl shortcuts. Window placement, source-path mappings and open PDF snapshots are stored in the PDF Grid application profile. OS window-manager policy can affect position restoration. Updates are installed manually from a new DMG or DEB.
 
 Use Node.js 24 on the target operating system. From the repository root:
 

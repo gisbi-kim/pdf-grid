@@ -73,6 +73,13 @@ async function main() {
     }
     const right = await stage('논문 B.pdf');
     assert.equal(await page.getByRole('tab').count(), 2);
+    const rightPanel = await tab('논문 B.pdf').getAttribute('aria-controls');
+    await page.frameLocator('#' + rightPanel + ' iframe').locator('#searchInput').focus();
+    await page.keyboard.press('Control+Tab');
+    await page.getByRole('tab', { name: 'Paper A.pdf', exact: true, selected: true }).waitFor();
+    await page.keyboard.press('Control+Shift+Tab');
+    await page.getByRole('tab', { name: '논문 B.pdf', exact: true, selected: true }).waitFor();
+    console.log('Ctrl+Tab and Ctrl+Shift+Tab switched PDF tabs from the search field and tab bar.');
     await tab('논문 B.pdf').click({ button: 'right' });
     await page.getByRole('menuitem', { name: '절대경로 복사' }).click();
     const copied = await application.evaluate(({ clipboard }) => clipboard.readText());
