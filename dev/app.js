@@ -135,11 +135,20 @@ const splitDividers = ['pdfSplitDivider', 'pdfSplitDivider2'].map((id, index) =>
 });
 window.PDFGridReload.setup(() => activePdfTab, () => busy);
 function bindTabShortcuts(view) {
-  // Chrome reserves Ctrl+W for the browser tab; only the installed host owns it.
+  // Browsers reserve shortcuts such as Ctrl+W and Ctrl+Tab for their own tabs.
   if (!window.pdfGridDesktop) return;
   view.addEventListener('keydown', event => {
     const modifier = event.metaKey ? macDesktop && !event.ctrlKey : event.ctrlKey;
     if (!modifier || event.altKey || event.isComposing) return;
+    if (event.ctrlKey && event.key === 'Tab') {
+      if (activeTab !== 'viewer' || document.querySelector('#updateDialog[open]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (pdfTabs.length < 2 || !activePdfTab) return;
+      const offset = event.shiftKey ? -1 : 1;
+      void activatePdfTab(pdfTabs[pdfTabIndexAtOffset(offset)], true);
+      return;
+    }
     const reopen = event.shiftKey && (event.code === 'KeyT' || event.key.toLowerCase() === 't');
     if (reopen) {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -153,6 +162,10 @@ function bindTabShortcuts(view) {
   }, true);
 }
 bindTabShortcuts(document);
+
+function pdfTabIndexAtOffset(offset) {
+  return (pdfTabs.indexOf(activePdfTab) + pdfTabs.length + offset) % pdfTabs.length;
+}
 
 function pdfFile(tab) { return tab?.file || tab?.frame.contentWindow?.gridReloadFile?.(); }
 function hasPdfDocument(tab) { return !!(tab?.saved || pdfFile(tab)); }
@@ -625,10 +638,9 @@ $('pdfTabList').addEventListener('keydown', event => {
     activePdfTab.close.click();
     return;
   }
-  const current = pdfTabs.indexOf(activePdfTab);
   const targets = {
-    ArrowLeft: (current + pdfTabs.length - 1) % pdfTabs.length,
-    ArrowRight: (current + 1) % pdfTabs.length,
+    ArrowLeft: pdfTabIndexAtOffset(-1),
+    ArrowRight: pdfTabIndexAtOffset(1),
     Home: 0,
     End: pdfTabs.length - 1,
   };
