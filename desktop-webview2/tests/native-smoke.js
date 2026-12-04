@@ -40,9 +40,11 @@
    };
    try{
     await until(()=>!printButton.disabled);
-    frame.document.querySelector('#searchInput').focus();await nativeTestStage('print-ctrl-alt-p');
-    await until(()=>preparedPrint&&!printButton.disabled);
-    if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Print shortcut lost PDF pages or rotation');
+    printButton.click();
+    if(!printButton.disabled)throw Error('Print button did not start PDF preparation');
+    await until(()=>!printButton.disabled);
+    if(!preparedPrint)throw Error(frame.document.querySelector('#toast').textContent||'Print dialog was not requested');
+    if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Print lost PDF pages or rotation');
    }finally{window.print=originalPrint}
    const pathTab=document.querySelector('#pdfTabList [aria-selected="true"]');
    pathTab.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:180,clientY:30}));

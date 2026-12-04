@@ -80,6 +80,32 @@ async function main() {
     await page.keyboard.press('Control+Shift+Tab');
     await page.getByRole('tab', { name: '논문 B.pdf', exact: true, selected: true }).waitFor();
     console.log('Ctrl+Tab and Ctrl+Shift+Tab switched PDF tabs from the search field and tab bar.');
+    await page.locator('#toggleFullscreen').click();
+    await page.locator('#toggleFullscreen[aria-pressed="true"]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#toggleFullscreen[aria-pressed="false"]').waitFor();
+
+    // Exercise the native print IPC and inspect the sheets without prompting the CI runner.
+    await application.evaluate(({ BrowserWindow }) => {
+      const contents = BrowserWindow.getAllWindows()[0].webContents;
+      const originalPrint = contents.print;
+      contents.print = (_settings, done) => {
+        contents.print = originalPrint;
+        contents.printToPDF({ preferCSSPageSize: true }).then(pdf => {
+          globalThis.pdfGridPrinted = pdf.toString('base64');
+          done(true);
+        }, error => done(false, error.message));
+      };
+    });
+    await page.locator('#printPDF').click();
+    await page.locator('#printPDF:enabled').waitFor();
+    const printed = await application.evaluate(() => globalThis.pdfGridPrinted);
+    assert.ok(printed, 'Native print did not prepare a PDF');
+    const printedPages = (await pdfLib.PDFDocument.load(Buffer.from(printed, 'base64'))).getPages();
+    assert.equal(printedPages.length, 17);
+    assert.ok(printedPages[0].getWidth() < printedPages[0].getHeight());
+    assert.ok(printedPages[3].getWidth() > printedPages[3].getHeight());
+    console.log('Fullscreen toggled and printing kept all pages and page rotation.');
     await tab('논문 B.pdf').click({ button: 'right' });
     await page.getByRole('menuitem', { name: '절대경로 복사' }).click();
     const copied = await application.evaluate(({ clipboard }) => clipboard.readText());

@@ -295,7 +295,10 @@ if (app.requestSingleInstanceLock()) {
     session.defaultSession.webRequest.onBeforeRequest(({ url }, callback) => {
       callback({ cancel: !url.startsWith(origin + '/') && !url.startsWith('blob:' + origin + '/') });
     });
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+      callback(permission === 'fullscreen' && contents === window?.webContents && details.isMainFrame &&
+        contents.getURL().split('#')[0] === shellURL);
+    });
     session.defaultSession.setPermissionCheckHandler(() => false);
     setupIPC();
     Menu.setApplicationMenu(process.platform === 'darwin'

@@ -235,27 +235,16 @@ func TestNativeUI(t *testing.T) {
 					return fmt.Errorf("Could not measure window before fullscreen")
 				}
 				return nil
-			case "fullscreen-f11", "fullscreen-escape", "print-ctrl-alt-p":
+			case "fullscreen-f11", "fullscreen-escape":
 				key := uintptr(0x7A) // F11
-				printing := stage == "print-ctrl-alt-p"
 				if stage == "fullscreen-escape" {
 					key = 0x1B
-				} else if printing {
-					key = 0x50
 				}
 				w.Dispatch(func() {
 					user32.NewProc("SetForegroundWindow").Call(uintptr(w.Window()))
 					press := user32.NewProc("keybd_event")
-					if printing {
-						press.Call(0x11, 0, 0, 0)
-						press.Call(0x12, 0, 0, 0)
-					}
 					press.Call(key, 0, 0, 0)
 					press.Call(key, 0, 2, 0)
-					if printing {
-						press.Call(0x12, 0, 2, 0)
-						press.Call(0x11, 0, 2, 0)
-					}
 				})
 				return nil
 			case "assert-fullscreen-window":
