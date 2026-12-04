@@ -82,7 +82,7 @@ async function main() {
     console.log('Ctrl+Tab and Ctrl+Shift+Tab switched PDF tabs from the search field and tab bar.');
     await page.locator('#toggleFullscreen').click();
     await page.locator('#toggleFullscreen[aria-pressed="true"]').waitFor();
-    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await page.locator('#toggleFullscreen[aria-pressed="false"]').waitFor();
 
     // Exercise the native print IPC and inspect the sheets without prompting the CI runner.

@@ -38,11 +38,16 @@ window.PDFGridDocumentActions = (() => {
       sheet.style.height = `${Math.max(height - 1, height / 2)}pt`;
       const image = document.createElement('img');
       image.alt = '';
-      image.src = URL.createObjectURL(blob);
-      urls.push(image.src);
+      const loaded = new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error(`${number}쪽 인쇄 이미지를 불러오지 못했습니다.`));
+      });
       sheet.append(image);
       pages.append(sheet);
-      await image.decode();
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      image.src = url;
+      await loaded;
       signal.throwIfAborted();
     }
     return Array.from(sizes, ([size, name]) => `@page ${name} { size: ${size}; }`).join('\n');
@@ -75,6 +80,7 @@ window.PDFGridDocumentActions = (() => {
     const pages = document.createElement('div');
     pages.id = 'pdfGridPrintPages';
     pages.setAttribute('aria-hidden', 'true');
+    pages.style.display = 'none';
     const style = document.createElement('style');
     style.media = 'print';
     const canvas = document.createElement('canvas');
@@ -83,6 +89,7 @@ window.PDFGridDocumentActions = (() => {
     let abort;
     const aborted = new Promise((_, reject) => { abort = () => reject(signal.reason); });
     signal.addEventListener('abort', abort, { once: true });
+    document.body.append(pages);
     try {
       const pageRules = await Promise.race([renderPages(source.pdf, pages, canvas, urls, signal), aborted]);
       signal.throwIfAborted();
@@ -107,10 +114,8 @@ window.PDFGridDocumentActions = (() => {
         #pdfGridPrintPages > div:last-child { break-after: auto; }
         #pdfGridPrintPages img { display: block; width: 100%; height: 100%; object-fit: contain; }
       `;
-      pages.style.display = 'none';
       document.title = source.name.replace(/\.pdf$/i, '');
       document.head.append(style);
-      document.body.append(pages);
       await showPrintDialog();
     } finally {
       signal.removeEventListener('abort', abort);
@@ -140,6 +145,7 @@ window.PDFGridDocumentActions = (() => {
     document.addEventListener('fullscreenchange', syncFullscreen);
     syncFullscreen();
     if (nativeFullscreen) {
+      desktop.onFullscreenChanged?.(active => { nativeActive = active; syncFullscreen(); });
       // The host can still be fullscreen after the web view reloads.
       nativeFullscreen(null).then(active => { nativeActive = active; }).catch(error => {
         notify(error.message);

@@ -2,6 +2,7 @@
 
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, protocol, screen, session, shell } = require('electron');
 const { randomUUID } = require('node:crypto');
+const { once } = require('node:events');
 const { constants, readFileSync, writeFileSync, renameSync, mkdirSync } = require('node:fs');
 const { open, readFile, stat, writeFile } = require('node:fs/promises');
 const path = require('node:path');
@@ -181,6 +182,15 @@ function setupIPC() {
       else reject(new Error(reason || '인쇄 대화상자를 열지 못했습니다.'));
     });
   }));
+  registerIPC('fullscreen', async enabled => {
+    const target = window;
+    if (enabled === null || target.isFullScreen() === enabled) return target.isFullScreen();
+    if (typeof enabled !== 'boolean') throw new Error('전체 화면 상태를 전환하지 못했습니다.');
+    const transition = process.platform === 'darwin' ? once(target, enabled ? 'enter-full-screen' : 'leave-full-screen') : null;
+    target.setFullScreen(enabled);
+    await transition;
+    return target.isFullScreen();
+  });
   registerIPC('save', async (name, bytes) => {
     if (typeof name !== 'string' || !/^[^<>:"/\\|?*\x00-\x1f]+\.(pdf|zip)$/i.test(name) ||
         !(bytes instanceof Uint8Array)) throw new Error('저장할 파일 형식이 올바르지 않습니다.');
@@ -232,6 +242,14 @@ function createWindow() {
   opened.webContents.on('will-frame-navigate', event => {
     if (!event.url.startsWith(origin + '/')) event.preventDefault();
   });
+  opened.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.key !== 'Escape' || input.control || input.meta || input.alt || input.shift ||
+        !opened.isFullScreen()) return;
+    event.preventDefault();
+    if (!input.isAutoRepeat) opened.setFullScreen(false);
+  });
+  opened.on('enter-full-screen', () => opened.webContents.send('pdf-grid:fullscreen-changed', true));
+  opened.on('leave-full-screen', () => opened.webContents.send('pdf-grid:fullscreen-changed', false));
   opened.once('ready-to-show', () => {
     if (state.maximized) opened.maximize();
     opened.show();
@@ -295,10 +313,7 @@ if (app.requestSingleInstanceLock()) {
     session.defaultSession.webRequest.onBeforeRequest(({ url }, callback) => {
       callback({ cancel: !url.startsWith(origin + '/') && !url.startsWith('blob:' + origin + '/') });
     });
-    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
-      callback(permission === 'fullscreen' && contents === window?.webContents && details.isMainFrame &&
-        contents.getURL().split('#')[0] === shellURL);
-    });
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     setupIPC();
     Menu.setApplicationMenu(process.platform === 'darwin'

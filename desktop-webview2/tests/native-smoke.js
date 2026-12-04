@@ -42,7 +42,10 @@
     await until(()=>!printButton.disabled);
     printButton.click();
     if(!printButton.disabled)throw Error('Print button did not start PDF preparation');
-    await until(()=>!printButton.disabled);
+    try{await until(()=>!printButton.disabled)}catch(error){
+     const images=[...document.querySelectorAll('#pdfGridPrintPages img')];
+     throw Error('Print remains busy: '+images.filter(img=>img.complete).length+' loaded / '+images.length+' images, dialog called='+!!preparedPrint);
+    }
     if(!preparedPrint)throw Error(frame.document.querySelector('#toast').textContent||'Print dialog was not requested');
     if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Print lost PDF pages or rotation');
    }finally{window.print=originalPrint}
