@@ -123,7 +123,11 @@ window.PDFGridDocumentActions = (() => {
   }
 
   function install({ printButton, fullscreenButton, getDocument, notify, enabled = () => true }) {
-    const nativeFullscreen = window.pdfGridDesktop?.fullscreen;
+    const desktop = window.pdfGridDesktop;
+    const nativeFullscreen = desktop?.fullscreen;
+    const windowsDesktop = desktop?.platform === 'win32';
+    const printShortcut = windowsDesktop ? 'Ctrl+Alt+P' : desktop?.platform === 'darwin' ? '⌘+P' : 'Ctrl/⌘+P';
+    printButton.title = `현재 PDF 인쇄 (${printShortcut})`;
     let job, nativeActive = false, changingFullscreen = !!nativeFullscreen;
     const isFullscreen = () => nativeFullscreen ? nativeActive : !!document.fullscreenElement;
     const syncFullscreen = () => {
@@ -193,10 +197,15 @@ window.PDFGridDocumentActions = (() => {
       },
       bind(target) {
         target.addEventListener('keydown', event => {
-          if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
+          if (event.defaultPrevented || event.isComposing || event.shiftKey) return;
           const modified = event.ctrlKey || event.metaKey;
-          const printKey = modified && event.key.toLowerCase() === 'p' && enabled();
-          const fullscreenKey = !modified && (event.key === 'F11' && enabled() || event.key === 'Escape' && isFullscreen());
+          // WebView2 reserves Ctrl+P for printing the underlying browser page.
+          const printModifier = windowsDesktop ?
+            event.ctrlKey && event.altKey && !event.metaKey && !event.getModifierState('AltGraph') :
+            modified && !event.altKey;
+          const printKey = printModifier && (event.code === 'KeyP' || event.key.toLowerCase() === 'p') && enabled();
+          const fullscreenKey = !modified && !event.altKey &&
+            (event.key === 'F11' && enabled() || event.key === 'Escape' && isFullscreen());
           if (!printKey && (!fullscreenKey || fullscreenButton.disabled)) return;
           event.preventDefault();
           event.stopImmediatePropagation();

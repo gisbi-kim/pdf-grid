@@ -144,6 +144,7 @@ const bridgeJS = `(function(){
  const saves=new Map();
  window.__pdfGridSaveResult=(id,saved,error)=>{const p=saves.get(id);if(!p)return;saves.delete(id);if(error)p.reject(new Error(error));else p.resolve(saved)};
  window.pdfGridDesktop=Object.freeze({
+ platform:'win32',
  saveResult:(name,bytes)=>new Promise((resolve,reject)=>{const id=crypto.randomUUID();saves.set(id,{resolve,reject});window.nativeSave(token,id,name,encode(bytes)).catch(error=>{saves.delete(id);reject(error)})}),
  copyPDFImage:bytes=>window.nativeCopy(token,encode(bytes)),
  copyPDFPath:id=>task("nativeCopyPDFPath",id),
