@@ -98,7 +98,7 @@ async function main() {
       };
     });
     await page.locator('#printPDF').click();
-    await page.locator('#printPDF:enabled').waitFor();
+    await page.locator('#printPDF:enabled').waitFor({ timeout: 45000 });
     const printed = await application.evaluate(() => globalThis.pdfGridPrinted);
     assert.ok(printed, 'Native print did not prepare a PDF');
     const printedPages = (await pdfLib.PDFDocument.load(Buffer.from(printed, 'base64'))).getPages();

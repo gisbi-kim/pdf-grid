@@ -3,8 +3,9 @@
 window.PDFGridDocumentActions = (() => {
   const printResolution = 200 / 72;
 
-  async function renderPages(pdf, pages, canvas, urls, signal) {
+  async function renderPages(pdf, pages, canvas, signal) {
     const sizes = new Map();
+    const imageLoads = [];
     for (let number = 1; number <= pdf.numPages; number++) {
       const page = await pdf.getPage(number);
       signal.throwIfAborted();
@@ -24,11 +25,8 @@ window.PDFGridDocumentActions = (() => {
       }
       signal.throwIfAborted();
 
-      const blob = await new Promise((resolve, reject) => canvas.toBlob(result => {
-        if (result) resolve(result);
-        else reject(new Error(`${number}쪽 이미지를 만들지 못했습니다.`));
-      }));
-      signal.throwIfAborted();
+      const data = canvas.toDataURL();
+      if (data === 'data:,') throw new Error(`${number}쪽 이미지를 만들지 못했습니다.`);
 
       const size = `${width}pt ${height}pt`;
       if (!sizes.has(size)) sizes.set(size, `pdfGridPage${sizes.size}`);
@@ -38,18 +36,16 @@ window.PDFGridDocumentActions = (() => {
       sheet.style.height = `${Math.max(height - 1, height / 2)}pt`;
       const image = document.createElement('img');
       image.alt = '';
-      const loaded = new Promise((resolve, reject) => {
-        image.onload = resolve;
-        image.onerror = () => reject(new Error(`${number}쪽 인쇄 이미지를 불러오지 못했습니다.`));
-      });
+      imageLoads.push(new Promise(resolve => {
+        image.onload = () => resolve(null);
+        image.onerror = () => resolve(number);
+      }));
       sheet.append(image);
       pages.append(sheet);
-      const url = URL.createObjectURL(blob);
-      urls.push(url);
-      image.src = url;
-      await loaded;
-      signal.throwIfAborted();
+      image.src = data;
     }
+    const failedPage = (await Promise.all(imageLoads)).find(Number.isInteger);
+    if (failedPage) throw new Error(`${failedPage}쪽 인쇄 이미지를 불러오지 못했습니다.`);
     return Array.from(sizes, ([size, name]) => `@page ${name} { size: ${size}; }`).join('\n');
   }
 
@@ -84,14 +80,13 @@ window.PDFGridDocumentActions = (() => {
     const style = document.createElement('style');
     style.media = 'print';
     const canvas = document.createElement('canvas');
-    const urls = [];
     const title = document.title;
     let abort;
     const aborted = new Promise((_, reject) => { abort = () => reject(signal.reason); });
     signal.addEventListener('abort', abort, { once: true });
     document.body.append(pages);
     try {
-      const pageRules = await Promise.race([renderPages(source.pdf, pages, canvas, urls, signal), aborted]);
+      const pageRules = await Promise.race([renderPages(source.pdf, pages, canvas, signal), aborted]);
       signal.throwIfAborted();
       canvas.width = canvas.height = 0;
       job.showing = true;
@@ -122,7 +117,6 @@ window.PDFGridDocumentActions = (() => {
       document.title = title;
       pages.remove();
       style.remove();
-      for (const url of urls) URL.revokeObjectURL(url);
       canvas.width = canvas.height = 0;
     }
   }

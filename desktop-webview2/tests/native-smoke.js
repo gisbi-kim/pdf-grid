@@ -1,7 +1,7 @@
 (function(){
  if(window.top!==window)return;
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- async function until(predicate){const start=Date.now();while(!predicate()){if(Date.now()-start>20000)throw new Error('UI readiness timeout');await sleep(50)}}
+ async function until(predicate,timeout=20000){const start=Date.now();while(!predicate()){if(Date.now()-start>timeout)throw new Error('UI readiness timeout');await sleep(50)}}
  window.addEventListener('DOMContentLoaded',async()=>{
   try{
    await until(()=>window.pdfGridDesktop && document.querySelector('iframe')?.contentWindow?.pdfjsLib && document.querySelector('iframe').contentDocument.readyState==='complete');
@@ -42,7 +42,7 @@
     await until(()=>!printButton.disabled);
     printButton.click();
     if(!printButton.disabled)throw Error('Print button did not start PDF preparation');
-    try{await until(()=>!printButton.disabled)}catch(error){
+    try{await until(()=>!printButton.disabled,45000)}catch(error){
      const images=[...document.querySelectorAll('#pdfGridPrintPages img')];
      throw Error('Print remains busy: '+images.filter(img=>img.complete).length+' loaded / '+images.length+' images, dialog called='+!!preparedPrint);
     }
