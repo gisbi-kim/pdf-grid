@@ -175,6 +175,12 @@ function setupIPC() {
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('웹 링크만 열 수 있습니다.');
     await shell.openExternal(url.href);
   });
+  registerIPC('print', () => new Promise((resolve, reject) => {
+    window.webContents.print({ silent: false }, (success, reason) => {
+      if (success || reason === 'Print job canceled') resolve();
+      else reject(new Error(reason || '인쇄 대화상자를 열지 못했습니다.'));
+    });
+  }));
   registerIPC('save', async (name, bytes) => {
     if (typeof name !== 'string' || !/^[^<>:"/\\|?*\x00-\x1f]+\.(pdf|zip)$/i.test(name) ||
         !(bytes instanceof Uint8Array)) throw new Error('저장할 파일 형식이 올바르지 않습니다.');

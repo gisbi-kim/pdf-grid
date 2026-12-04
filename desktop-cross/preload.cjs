@@ -18,4 +18,5 @@ contextBridge.exposeInMainWorld('pdfGridDesktop', {
   copyPDFImage: bytes => ipcRenderer.invoke('pdf-grid:copy-image', bytes),
   openExternal: url => ipcRenderer.invoke('pdf-grid:external', url),
   saveResult: (name, bytes) => ipcRenderer.invoke('pdf-grid:save', name, bytes),
+  print: () => ipcRenderer.invoke('pdf-grid:print'),
 });

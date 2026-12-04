@@ -14,6 +14,8 @@ PDF 여러 페이지를 연속 격자로 펼치고, 논문의 인용과 읽던 �
 - 각 PDF 탭 제목 왼쪽의 작은 **↻ 아이콘**으로 해당 PDF만 새로고침 (다른 탭·선택·읽기 위치 유지)
 - 설치판: Ctrl+R / F5로 다시 빌드된 현재 PDF를 불러오기 (탭·보기 위치 유지)
 - 여러 PDF를 탭으로 열고 전환·닫기
+- **인쇄** 또는 Ctrl/⌘+P로 활성 탭의 PDF 인쇄. 인쇄 대화상자에서 프린터와 쪽 범위 선택
+- **전체 화면** 또는 F11로 전체화면 전환. Esc 또는 F11로 돌아오기
 - 설치판 `Ctrl+Tab` / `Ctrl+Shift+Tab`으로 다음 / 이전 PDF 탭 이동. 첫 탭과 마지막 탭 사이도 순환합니다. 웹에서는 PDF 탭에 포커스를 두고 좌우 방향키로 이동할 수 있습니다.
 - **닫은 탭 복원**: 설치판 Ctrl+Shift+T 또는 상단 ↶/탭 우클릭 메뉴. 이번 실행에서 닫은 최근 20개 PDF를 원래 순서·확대율·읽던 위치·이동 이력과 함께 복원
 - **두 PDF 나란히 보기**: 상단 버튼 또는 탭 우클릭 메뉴로 좌우 배치, 독립 스크롤·확대, 경계선으로 폭 조절. 화면을 클릭하면 해당 PDF가 활성화됨
@@ -71,17 +73,18 @@ PDF 파일은 브라우저 안에서 처리되며 서버로 업로드되지 않�
 | 1.6.4 | 일반 보기에서 다른 PDF 탭을 본문 왼쪽이나 오른쪽으로 끌어 나란히 보기 시작 | 끌어온 PDF는 놓은 쪽에, 지금 읽는 PDF는 반대쪽에 표시 |
 | 1.7.0 | **3개 나란히**로 왼쪽·가운데·오른쪽 PDF 보기, 각 칸에 탭 끌어 놓기, 두 경계선으로 폭 조절 | 설치 앱을 다시 열면 세 문서의 배치와 폭을 복원. 표시 중인 탭 하나를 닫으면 두 칸으로 전환 |
 | 1.7.1 | 설치판에서 `Ctrl+Tab` / `Ctrl+Shift+Tab`으로 다음 / 이전 PDF 탭 이동 | 탭 표시 순서대로 순환하며 PDF 본문과 검색창에서도 동작 |
+| 1.8.0 | 활성 PDF 인쇄, 전체화면 전환 | 인쇄는 페이지 크기와 회전을 반영하며 PDF.js로 최대 200 DPI에서 렌더링 |
 
 ## 설치
 
 | 운영체제 | 다운로드 | 설치 방법 |
 | --- | --- | --- |
 | Windows 10/11 x64 | [설치 EXE](https://github.com/gisbi-kim/pdf-grid/releases/latest/download/PDF-Grid-Setup.exe) | 설치 프로그램을 실행합니다. |
-| macOS 13 이상, Apple Silicon (M 시리즈) | [Apple Silicon DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.7.1/PDF-Grid-1.7.1-mac-arm64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
-| macOS 13 이상, Intel | [Intel DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.7.1/PDF-Grid-1.7.1-mac-x64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
-| Ubuntu 24.04 LTS, x86-64 | [DEB](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.7.1/PDF-Grid-1.7.1-linux-amd64.deb) | 다운로드 폴더에서 `sudo apt install ./PDF-Grid-1.7.1-linux-amd64.deb`를 실행합니다. |
+| macOS 13 이상, Apple Silicon (M 시리즈) | [Apple Silicon DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.0/PDF-Grid-1.8.0-mac-arm64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
+| macOS 13 이상, Intel | [Intel DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.0/PDF-Grid-1.8.0-mac-x64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
+| Ubuntu 24.04 LTS, x86-64 | [DEB](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.0/PDF-Grid-1.8.0-linux-amd64.deb) | 다운로드 폴더에서 `sudo apt install ./PDF-Grid-1.8.0-linux-amd64.deb`를 실행합니다. |
 
-Mac 배포판은 Apple 공증을 받지 않았습니다. 다운로드 출처와 [SHA-256 해시](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.7.1/SHA256SUMS.txt)를 확인한 뒤, 첫 실행이 차단되면 Apple의 [‘그래도 열기’ 안내](https://support.apple.com/en-us/102445)를 따르세요. macOS·Ubuntu의 소스 빌드와 검증 절차는 [설치판 개발 안내](desktop-cross/README.md)에 있습니다.
+Mac 배포판은 Apple 공증을 받지 않았습니다. 다운로드 출처와 [SHA-256 해시](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.0/SHA256SUMS.txt)를 확인한 뒤, 첫 실행이 차단되면 Apple의 [‘그래도 열기’ 안내](https://support.apple.com/en-us/102445)를 따르세요. macOS·Ubuntu의 소스 빌드와 검증 절차는 [설치판 개발 안내](desktop-cross/README.md)에 있습니다.
 
 ### Windows 앱
 

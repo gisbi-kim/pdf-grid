@@ -23,6 +23,26 @@
    const frame=document.querySelector('.pdfTabPanel[aria-hidden="false"] iframe').contentWindow;
    await until(()=>frame.document.querySelectorAll('.sheet').length===24);
    const stage=frame.document.querySelector('#stage');
+   const fullscreen=document.querySelector('#toggleFullscreen');
+   await nativeTestStage('remember-window');
+   stage.focus();await nativeTestStage('fullscreen-f11');
+   await until(()=>fullscreen.getAttribute('aria-pressed')==='true');
+   await nativeTestStage('assert-fullscreen-window');
+   stage.focus();await nativeTestStage('fullscreen-escape');
+   await until(()=>fullscreen.getAttribute('aria-pressed')==='false');
+   await nativeTestStage('assert-window');
+   const printButton=document.querySelector('#printPDF'), originalPrint=window.print;
+   let preparedPrint;
+   window.print=()=>{
+    preparedPrint=[...document.querySelectorAll('#pdfGridPrintPages img')].map(image=>image.naturalWidth>image.naturalHeight);
+    window.dispatchEvent(new Event('beforeprint'));window.dispatchEvent(new Event('afterprint'));
+   };
+   try{
+    await until(()=>!printButton.disabled);
+    frame.document.querySelector('#searchInput').focus();await nativeTestStage('print-ctrl-p');
+    await until(()=>preparedPrint&&!printButton.disabled);
+    if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Ctrl+P lost PDF pages or rotation');
+   }finally{window.print=originalPrint}
    const pathTab=document.querySelector('#pdfTabList [aria-selected="true"]');
    pathTab.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:180,clientY:30}));
    const copyPath=document.querySelector('#pdfTabContextMenu [role="menuitem"]');

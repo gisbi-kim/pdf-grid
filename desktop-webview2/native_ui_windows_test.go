@@ -52,7 +52,7 @@ func TestNativeUI(t *testing.T) {
 	})
 	os.MkdirAll(profile, 0700)
 	a := &app{token: randomToken(), instanceToken: randomToken()}
-	setupBytes, err := os.ReadFile("PDF-Grid-Desktop-Setup-1.7.1.exe")
+	setupBytes, err := os.ReadFile("PDF-Grid-Desktop-Setup-1.8.0.exe")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,6 +222,50 @@ func TestNativeUI(t *testing.T) {
 				w.Dispatch(func() {
 					user32.NewProc("PostMessageW").Call(uintptr(w.Window()), 0x319, uintptr(w.Window()), command<<16)
 				})
+				return nil
+			}
+			switch stage {
+			case "remember-window":
+				expectedWindow = &testWindowState{}
+				hwnd := uintptr(w.Window())
+				maximized, _, _ := user32.NewProc("IsZoomed").Call(hwnd)
+				expectedWindow.Maximized = maximized != 0
+				ok, _, _ := user32.NewProc("GetWindowRect").Call(hwnd, uintptr(unsafe.Pointer(&expectedWindow.Rect)))
+				if ok == 0 {
+					return fmt.Errorf("Could not measure window before fullscreen")
+				}
+				return nil
+			case "fullscreen-f11", "fullscreen-escape", "print-ctrl-p":
+				key := uintptr(0x7A) // F11
+				if stage == "fullscreen-escape" {
+					key = 0x1B
+				} else if stage == "print-ctrl-p" {
+					key = 0x50
+				}
+				w.Dispatch(func() {
+					user32.NewProc("SetForegroundWindow").Call(uintptr(w.Window()))
+					press := user32.NewProc("keybd_event")
+					if stage == "print-ctrl-p" {
+						press.Call(0x11, 0, 0, 0)
+					}
+					press.Call(key, 0, 0, 0)
+					press.Call(key, 0, 2, 0)
+					if stage == "print-ctrl-p" {
+						press.Call(0x11, 0, 2, 0)
+					}
+				})
+				return nil
+			case "assert-fullscreen-window":
+				hwnd := uintptr(w.Window())
+				monitor, _, _ := user32.NewProc("MonitorFromWindow").Call(hwnd, 2)
+				info := monitorInfo{Size: uint32(unsafe.Sizeof(monitorInfo{}))}
+				ok, _, _ := user32.NewProc("GetMonitorInfoW").Call(monitor, uintptr(unsafe.Pointer(&info)))
+				var rect windowRect
+				measured, _, _ := user32.NewProc("GetWindowRect").Call(hwnd, uintptr(unsafe.Pointer(&rect)))
+				style, _, _ := user32.NewProc("GetWindowLongW").Call(hwnd, windowStyleIndex)
+				if ok == 0 || measured == 0 || rect != info.Monitor || style&overlappedWindow != 0 {
+					return fmt.Errorf("Window does not fill the monitor in fullscreen: rect=%+v monitor=%+v", rect, info.Monitor)
+				}
 				return nil
 			}
 			if stage == "assert-window" {

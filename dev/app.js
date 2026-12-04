@@ -5,7 +5,7 @@ let mergeFiles = [], splitFile = null, outputs = [], outputURLs = [], activeTab 
 const MAX_BYTES = 100 * 1024 * 1024;
 const macDesktop = window.pdfGridDesktop?.platform === 'darwin';
 const tabShortcutLabel = macDesktop ? '⌘' : 'Ctrl+';
-const GRID_VIEWER_URL = window.pdfGridDesktop ? '../?v=1.7.1' : '../viewer/?v=1.7.1';
+const GRID_VIEWER_URL = window.pdfGridDesktop ? '../?v=1.8.0' : '../viewer/?v=1.8.0';
 function addGridSteppers(view) {
   const frame = view.defaultView;
   const columns = view.getElementById('cols');
@@ -66,6 +66,7 @@ function compactGridViewer(frame) {
   }
   window.PDFGridReload.bind(view);
   bindTabShortcuts(view);
+  documentActions.bind(view);
   window.PDFGridTabMenu.bind(view);
   const group = view.createElement('div');
   group.className = 'group documentGroup';
@@ -134,6 +135,17 @@ const splitDividers = ['pdfSplitDivider', 'pdfSplitDivider2'].map((id, index) =>
   return divider;
 });
 window.PDFGridReload.setup(() => activePdfTab, () => busy);
+const documentActions = window.PDFGridDocumentActions.install({
+  printButton: $('printPDF'),
+  fullscreenButton: $('toggleFullscreen'),
+  getDocument: () => {
+    const source = activePdfTab?.frame.contentWindow?.gridPrintDocument?.();
+    return source && { ...source, owner: activePdfTab };
+  },
+  notify: text => activePdfTab?.frame.contentWindow?.notice?.(text),
+  enabled: () => activeTab === 'viewer' && !document.querySelector('#updateDialog[open]'),
+});
+documentActions.bind(document);
 function bindTabShortcuts(view) {
   // Browsers reserve shortcuts such as Ctrl+W and Ctrl+Tab for their own tabs.
   if (!window.pdfGridDesktop) return;
@@ -174,6 +186,7 @@ function showPdfTab(tab) {
   return tab ? window.PDFGridSession.load(tab) : Promise.resolve();
 }
 function workspaceControls() {
+  documentActions.syncPrint();
   $('reopenPDFTab').disabled = reopeningPdf || !closedPdfTabs.length;
   if(reopeningPdf)$('reopenPDFTab').setAttribute('aria-busy','true');else $('reopenPDFTab').removeAttribute('aria-busy');
   $('reopenPDFTab').title = '닫은 탭 복원' + (window.pdfGridDesktop ? ' (' + tabShortcutLabel + 'Shift+T)' : '');
@@ -289,6 +302,7 @@ async function closeSplitPdf() {
 }
 function closePdfTab(tab, remember = true) {
   if (!pdfTabs.includes(tab)) return;
+  documentActions.cancelPrint(tab);
   window.PDFGridTabMenu.close();
   const previousActive = activePdfTab;
   const existingRecord = closedPdfTabs.includes(tab.reopenRecord) ? tab.reopenRecord : null;
@@ -604,6 +618,10 @@ function createPdfTab(saved = null) {
       tab.frame.contentDocument.addEventListener('keydown',paneFocus,true);
       compactGridViewer(tab.frame);
       const view = tab.frame.contentDocument;
+      view.addEventListener('pdf-grid-print-state', () => {
+        if (!tab.frame.contentWindow.gridPrintDocument()) documentActions.cancelPrint(tab);
+        documentActions.syncPrint();
+      });
       const filename = view.getElementById('filename');
       if (filename) {
         const syncName = () => {
@@ -726,6 +744,7 @@ function clearResults() { outputURLs.forEach(url => URL.revokeObjectURL(url)); o
 function setTab(name) {
   if (name !== 'viewer') finishPdfTabDrag();
   activeTab = name;
+  $('documentActions').hidden = name !== 'viewer';
   document.querySelector('.documentTabs').hidden = name !== 'viewer';
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.tab === name));
   for (const id of ['merge', 'split', 'viewer', 'local']) $(id).hidden = id !== name;
