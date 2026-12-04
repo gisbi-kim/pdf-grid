@@ -123,8 +123,8 @@ window.PDFGridDocumentActions = (() => {
   }
 
   function install({ printButton, fullscreenButton, getDocument, notify, enabled = () => true }) {
-    const nativeFullscreen = window.pdfGridDesktop?.setFullscreen;
-    let job, nativeActive = false, changingFullscreen = false;
+    const nativeFullscreen = window.pdfGridDesktop?.fullscreen;
+    let job, nativeActive = false, changingFullscreen = !!nativeFullscreen;
     const isFullscreen = () => nativeFullscreen ? nativeActive : !!document.fullscreenElement;
     const syncFullscreen = () => {
       const active = isFullscreen();
@@ -135,6 +135,15 @@ window.PDFGridDocumentActions = (() => {
     fullscreenButton.disabled = !nativeFullscreen && !document.fullscreenEnabled;
     document.addEventListener('fullscreenchange', syncFullscreen);
     syncFullscreen();
+    if (nativeFullscreen) {
+      // The host can still be fullscreen after the web view reloads.
+      nativeFullscreen(null).then(active => { nativeActive = active; }).catch(error => {
+        notify(error.message);
+      }).finally(() => {
+        changingFullscreen = false;
+        syncFullscreen();
+      });
+    }
 
     async function toggleFullscreen() {
       if (changingFullscreen || fullscreenButton.disabled) return;

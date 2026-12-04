@@ -115,12 +115,15 @@ func runWindow(a *app, profile, url string) error {
 		return nil
 	}
 	var fullscreen fullscreenWindow
-	if err := w.Bind("nativeSetFullscreen", func(token, id string, enabled bool) error {
+	if err := w.Bind("nativeFullscreen", func(token, id string, enabled *bool) error {
 		if err := validTask(token, id); err != nil {
 			return err
 		}
 		w.Dispatch(func() {
-			err := fullscreen.set(hwnd, enabled)
+			var err error
+			if enabled != nil {
+				err = fullscreen.set(hwnd, *enabled)
+			}
 			completeTask(id, fullscreen.active, err)
 		})
 		return nil

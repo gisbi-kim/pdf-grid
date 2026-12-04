@@ -27,6 +27,7 @@
    await nativeTestStage('remember-window');
    stage.focus();await nativeTestStage('fullscreen-f11');
    await until(()=>fullscreen.getAttribute('aria-pressed')==='true');
+   if(!await pdfGridDesktop.fullscreen(null))throw Error('Fullscreen state could not be read');
    await nativeTestStage('assert-fullscreen-window');
    stage.focus();await nativeTestStage('fullscreen-escape');
    await until(()=>fullscreen.getAttribute('aria-pressed')==='false');
