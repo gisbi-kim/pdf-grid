@@ -70,13 +70,15 @@ func restoreWindowPlacement(hwnd uintptr, path string) {
 
 // Flush local tab state before accepting WM_CLOSE. The fallback keeps an
 // unresponsive page from preventing the user from closing their own window.
-func installWindowPersistence(w webview.WebView, profile, token string) (func(), error) {
+func installWindowPersistence(w webview.WebView, profile, token string, fullscreen *fullscreenWindow) (func(), error) {
 	hwnd := uintptr(w.Window())
 	path := filepath.Join(profile, "window-placement.json")
 	restoreWindowPlacement(hwnd, path)
 	last, _ := readWindowPlacement(hwnd)
 	save := func() {
-		if current, ok := readWindowPlacement(hwnd); ok {
+		if fullscreen.active {
+			last = fullscreen.placement
+		} else if current, ok := readWindowPlacement(hwnd); ok {
 			last = current
 		}
 		if err := writeProfileJSON(path, normalizedPlacement(last)); err != nil {

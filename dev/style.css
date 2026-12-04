@@ -14,6 +14,7 @@
 .appRibbon .brand { margin-right: 8px; font-size: 16px; }
 .appRibbon .brand span { display: inline; color: #c7f481; font-size: inherit; }
 .appRibbon button { flex: 0 0 auto; padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+#documentActions:not([hidden]) { display: flex; align-items: center; gap: 5px; }
 #viewer { top: 38px; }
 
 #viewer { display: flex; flex-direction: column; }
@@ -61,7 +62,7 @@
 .appLinks #checkForUpdates:focus-visible { outline-offset:1px; }
 #versionStatus { position:fixed; z-index:100; width:max-content; max-width:calc(100vw - 16px); padding:10px 14px; border:1px solid #607647; border-radius:8px; background:#252f28; color:#e5e9ed; font-size:13px; box-shadow:0 6px 24px #0008; }
 #versionStatus[hidden], .appLinks [hidden] { display:none; }
-@media(max-width:680px) {
+@media(max-width:760px) {
   .appRibbon { flex-wrap:wrap; overflow:visible; }
   .appRibbon .documentTabs { order:2; flex-basis:100%; margin:0; padding:4px 0 0; border:0; }
   .appRibbon .brand { margin-right:2px; }

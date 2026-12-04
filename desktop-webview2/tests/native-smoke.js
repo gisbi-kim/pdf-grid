@@ -1,7 +1,7 @@
 (function(){
  if(window.top!==window)return;
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- async function until(predicate){const start=Date.now();while(!predicate()){if(Date.now()-start>20000)throw new Error('UI readiness timeout');await sleep(50)}}
+ async function until(predicate,timeout=20000){const start=Date.now();while(!predicate()){if(Date.now()-start>timeout)throw new Error('UI readiness timeout');await sleep(50)}}
  window.addEventListener('DOMContentLoaded',async()=>{
   try{
    await until(()=>window.pdfGridDesktop && document.querySelector('iframe')?.contentWindow?.pdfjsLib && document.querySelector('iframe').contentDocument.readyState==='complete');
@@ -23,6 +23,32 @@
    const frame=document.querySelector('.pdfTabPanel[aria-hidden="false"] iframe').contentWindow;
    await until(()=>frame.document.querySelectorAll('.sheet').length===24);
    const stage=frame.document.querySelector('#stage');
+   const fullscreen=document.querySelector('#toggleFullscreen');
+   await nativeTestStage('remember-window');
+   stage.focus();await nativeTestStage('fullscreen-f11');
+   await until(()=>fullscreen.getAttribute('aria-pressed')==='true');
+   if(!await pdfGridDesktop.fullscreen(null))throw Error('Fullscreen state could not be read');
+   await nativeTestStage('assert-fullscreen-window');
+   stage.focus();await nativeTestStage('fullscreen-escape');
+   await until(()=>fullscreen.getAttribute('aria-pressed')==='false');
+   await nativeTestStage('assert-window');
+   const printButton=document.querySelector('#printPDF'), originalPrint=window.print;
+   let preparedPrint;
+   window.print=()=>{
+    preparedPrint=[...document.querySelectorAll('#pdfGridPrintPages img')].map(image=>image.naturalWidth>image.naturalHeight);
+    window.dispatchEvent(new Event('beforeprint'));window.dispatchEvent(new Event('afterprint'));
+   };
+   try{
+    await until(()=>!printButton.disabled);
+    printButton.click();
+    if(!printButton.disabled)throw Error('Print button did not start PDF preparation');
+    try{await until(()=>!printButton.disabled,45000)}catch(error){
+     const images=[...document.querySelectorAll('#pdfGridPrintPages img')];
+     throw Error('Print remains busy: '+images.filter(img=>img.complete).length+' loaded / '+images.length+' images, dialog called='+!!preparedPrint);
+    }
+    if(!preparedPrint)throw Error(frame.document.querySelector('#toast').textContent||'Print dialog was not requested');
+    if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Print lost PDF pages or rotation');
+   }finally{window.print=originalPrint}
    const pathTab=document.querySelector('#pdfTabList [aria-selected="true"]');
    pathTab.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:180,clientY:30}));
    const copyPath=document.querySelector('#pdfTabContextMenu [role="menuitem"]');

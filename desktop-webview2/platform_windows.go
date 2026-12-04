@@ -114,6 +114,22 @@ func runWindow(a *app, profile, url string) error {
 		}
 		return nil
 	}
+	var fullscreen fullscreenWindow
+	if err := w.Bind("nativeFullscreen", func(token, id string, enabled *bool) error {
+		if err := validTask(token, id); err != nil {
+			return err
+		}
+		w.Dispatch(func() {
+			var err error
+			if enabled != nil {
+				err = fullscreen.set(hwnd, *enabled)
+			}
+			completeTask(id, fullscreen.active, err)
+		})
+		return nil
+	}); err != nil {
+		return err
+	}
 	if err := w.Bind("nativeCheckUpdates", func(token, id string) error {
 		if err := validTask(token, id); err != nil {
 			return err
@@ -235,7 +251,7 @@ func runWindow(a *app, profile, url string) error {
 	}
 	a.mu.Unlock()
 	defer func() { a.mu.Lock(); a.notify = nil; a.mu.Unlock() }()
-	closeState, err := installWindowPersistence(w, profile, a.token)
+	closeState, err := installWindowPersistence(w, profile, a.token, &fullscreen)
 	if err != nil {
 		return err
 	}
