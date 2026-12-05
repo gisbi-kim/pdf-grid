@@ -213,7 +213,7 @@ function resizeGridViewport(){if(doc)window.gridResizeView(currentGridView())}
 window.gridReloadState=()=>({key:activeFileKey,view:currentGridView(),navigation:readingTools?.export()});
 window.gridRestoreView=view=>restoreGridView(view,view.page,false);
 window.gridReloadFile=()=>activeFile;
-window.gridPrintDocument=()=>doc && viewReady ? { pdf: doc, name: activeFile.name } : null;
+window.gridPrintDocument=()=>doc && viewReady ? { pdf: doc, name: activeFile.name, ownerDocument: document } : null;
 async function openFile(file,restored=null,focus=true){
   if(!file)return;if($('citationCard'))$('citationCard').hidden=true;clearTouch();saveView();viewReady=false;standaloneDocumentActions?.cancelPrint(doc);updatePrintState();const id=++loadGeneration;$('status').textContent='PDF를 여는 중…';let task;
   try{
