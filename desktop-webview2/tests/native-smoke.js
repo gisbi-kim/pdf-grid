@@ -39,9 +39,11 @@
     if(options.intent==='print')printCanvasDocument=options.canvasContext.canvas.ownerDocument;
     return originalRender.call(this,options);
    };
-   let preparedPrint;
+   let preparedPrint, printWidths;
    window.print=()=>{
-    preparedPrint=[...document.querySelectorAll('#pdfGridPrintPages img')].map(image=>image.naturalWidth>image.naturalHeight);
+    const images=[...document.querySelectorAll('#pdfGridPrintPages img')];
+    preparedPrint=images.map(image=>image.naturalWidth>image.naturalHeight);
+    printWidths=images.map(image=>image.naturalWidth);
     window.dispatchEvent(new Event('beforeprint'));window.dispatchEvent(new Event('afterprint'));
    };
    try{
@@ -55,6 +57,36 @@
     if(!preparedPrint)throw Error(frame.document.querySelector('#toast').textContent||'Print dialog was not requested');
     if(printCanvasDocument!==frame.document)throw Error('Print canvas cannot access the PDF viewer’s embedded fonts');
     if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Print lost PDF pages or rotation');
+    const standardFirstWidth=printWidths[0];
+    const getPrintDocument=frame.gridPrintDocument;
+    const requestedPages=[];
+    frame.gridPrintDocument=()=>{
+     const source=getPrintDocument();
+     return {...source,pdf:{numPages:100,getPage(number){
+      requestedPages.push(number);
+      return source.pdf.getPage(number);
+     }}};
+    };
+    try{
+     preparedPrint=undefined;
+     printButton.click();
+     let options=document.querySelector('#pdfGridPrintSettings[open]');
+     if(!options || options.querySelector('[data-open-original]').hidden)throw Error('Large PDF print settings are missing');
+     options.querySelector('[data-cancel]').click();
+     await until(()=>!printButton.disabled);
+     if(preparedPrint || requestedPages.length)throw Error('Cancelled print prepared pages');
+     printButton.click();
+     options=document.querySelector('#pdfGridPrintSettings[open]');
+     const form=options.querySelector('form');
+     form.elements.range.value='4, 101';
+     form.requestSubmit();
+     if(options.querySelector('[role="alert"]').hidden || requestedPages.length)throw Error('Invalid print range was accepted');
+     form.elements.range.value='4, 1';
+     form.elements.dpi.value='120';
+     form.requestSubmit();
+     await until(()=>!printButton.disabled);
+     if(requestedPages.join(',')!=='4,1' || preparedPrint?.length!==2 || !preparedPrint[0] || preparedPrint[1] || printWidths[1]>=standardFirstWidth)throw Error('Large PDF print lost the selected range, order, or resolution');
+    }finally{frame.gridPrintDocument=getPrintDocument}
    }finally{window.print=originalPrint;firstPage.render=originalRender}
    const pathTab=document.querySelector('#pdfTabList [aria-selected="true"]');
    pathTab.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:180,clientY:30}));

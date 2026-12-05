@@ -91,6 +91,15 @@ func runWindow(a *app, profile, url string) error {
 	}); err != nil {
 		return err
 	}
+	if err := w.Bind("nativeOpenOriginalPDF", func(token, id string) error {
+		path, err := a.pdfSourcePath(token, id)
+		if err != nil {
+			return err
+		}
+		return openOriginalPDFInEdge(path)
+	}); err != nil {
+		return err
+	}
 	updates := a.updateSource
 	if updates == nil {
 		updates = defaultUpdateClient()
@@ -445,6 +454,28 @@ func openExternalBrowser(address string) error {
 		return fmt.Errorf("기본 브라우저에서 링크를 열지 못했습니다.")
 	}
 	return nil
+}
+
+func openOriginalPDFInEdge(path string) error {
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return fmt.Errorf("원본 PDF를 찾을 수 없습니다.")
+	}
+	for _, base := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {
+		if base == "" {
+			continue
+		}
+		edge := filepath.Join(base, "Microsoft", "Edge", "Application", "msedge.exe")
+		if info, err := os.Stat(edge); err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		cmd := exec.Command(edge, path)
+		if err := cmd.Start(); err != nil {
+			return fmt.Errorf("Edge에서 원본 PDF를 열지 못했습니다: %w", err)
+		}
+		return cmd.Process.Release()
+	}
+	return fmt.Errorf("Microsoft Edge를 찾을 수 없습니다.")
 }
 
 func launchUpdateInstaller(target string) error {

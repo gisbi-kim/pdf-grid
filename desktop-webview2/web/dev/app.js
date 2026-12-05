@@ -5,7 +5,7 @@ let mergeFiles = [], splitFile = null, outputs = [], outputURLs = [], activeTab 
 const MAX_BYTES = 100 * 1024 * 1024;
 const macDesktop = window.pdfGridDesktop?.platform === 'darwin';
 const tabShortcutLabel = macDesktop ? '⌘' : 'Ctrl+';
-const GRID_VIEWER_URL = window.pdfGridDesktop ? '../?v=1.8.1' : '../viewer/?v=1.8.1';
+const GRID_VIEWER_URL = window.pdfGridDesktop ? '../?v=1.8.2' : '../viewer/?v=1.8.2';
 function addGridSteppers(view) {
   const frame = view.defaultView;
   const columns = view.getElementById('cols');
@@ -140,7 +140,12 @@ const documentActions = window.PDFGridDocumentActions.install({
   fullscreenButton: $('toggleFullscreen'),
   getDocument: () => {
     const source = activePdfTab?.frame.contentWindow?.gridPrintDocument?.();
-    return source && { ...source, owner: activePdfTab };
+    if (!source) return null;
+    const sourceID = pdfFile(activePdfTab)?.pdfGridSourceID;
+    const openOriginal = sourceID && window.pdfGridDesktop?.openOriginalPDF
+      ? () => window.pdfGridDesktop.openOriginalPDF(sourceID)
+      : null;
+    return { ...source, owner: activePdfTab, openOriginal };
   },
   notify: text => activePdfTab?.frame.contentWindow?.notice?.(text),
   enabled: () => activeTab === 'viewer' && !document.querySelector('#updateDialog[open]'),
