@@ -1,4 +1,10 @@
-PDF Grid 1.8.1 for Windows 10/11 x64
+PDF Grid 1.8.2 for Windows 10/11 x64
+
+- For PDFs with 100 pages or more, choose the original page range before generating the print preview. Only the selected pages are prepared.
+- Use the optional 120 DPI quick mode for faster preparation. The standard mode uses up to 200 DPI.
+- Use **Edge에서 원본 열기** to browse a local source PDF in Microsoft Edge and print from its PDF toolbar.
+
+### 1.8.1
 
 - Fixed missing characters in print previews and printouts for PDFs with embedded fonts.
 

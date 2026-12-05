@@ -75,17 +75,18 @@ PDF 파일은 브라우저 안에서 처리되며 서버로 업로드되지 않�
 | 1.7.1 | 설치판에서 `Ctrl+Tab` / `Ctrl+Shift+Tab`으로 다음 / 이전 PDF 탭 이동 | 탭 표시 순서대로 순환하며 PDF 본문과 검색창에서도 동작 |
 | 1.8.0 | 활성 PDF 인쇄, 전체화면 전환 | 인쇄는 페이지 크기와 회전을 반영하며 PDF.js로 최대 200 DPI에서 렌더링 |
 | 1.8.1 | 일부 PDF의 인쇄 글자 깨짐 수정 | 인쇄용 이미지를 PDF 글꼴이 로드된 뷰어에서 렌더링 |
+| 1.8.2 | 100쪽 이상 PDF의 인쇄 준비 개선 | 준비 전 쪽 범위 및 해상도 선택, Windows에서는 Edge로 원본 열기 |
 
 ## 설치
 
 | 운영체제 | 다운로드 | 설치 방법 |
 | --- | --- | --- |
 | Windows 10/11 x64 | [설치 EXE](https://github.com/gisbi-kim/pdf-grid/releases/latest/download/PDF-Grid-Setup.exe) | 설치 프로그램을 실행합니다. |
-| macOS 13 이상, Apple Silicon (M 시리즈) | [Apple Silicon DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.1/PDF-Grid-1.8.1-mac-arm64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
-| macOS 13 이상, Intel | [Intel DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.1/PDF-Grid-1.8.1-mac-x64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
-| Ubuntu 24.04 LTS, x86-64 | [DEB](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.1/PDF-Grid-1.8.1-linux-amd64.deb) | 다운로드 폴더에서 `sudo apt install ./PDF-Grid-1.8.1-linux-amd64.deb`를 실행합니다. |
+| macOS 13 이상, Apple Silicon (M 시리즈) | [Apple Silicon DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.2/PDF-Grid-1.8.2-mac-arm64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
+| macOS 13 이상, Intel | [Intel DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.2/PDF-Grid-1.8.2-mac-x64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
+| Ubuntu 24.04 LTS, x86-64 | [DEB](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.2/PDF-Grid-1.8.2-linux-amd64.deb) | 다운로드 폴더에서 `sudo apt install ./PDF-Grid-1.8.2-linux-amd64.deb`를 실행합니다. |
 
-Mac 배포판은 Apple 공증을 받지 않았습니다. 다운로드 출처와 [SHA-256 해시](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.1/SHA256SUMS.txt)를 확인한 뒤, 첫 실행이 차단되면 Apple의 [‘그래도 열기’ 안내](https://support.apple.com/en-us/102445)를 따르세요. macOS·Ubuntu의 소스 빌드와 검증 절차는 [설치판 개발 안내](desktop-cross/README.md)에 있습니다.
+Mac 배포판은 Apple 공증을 받지 않았습니다. 다운로드 출처와 [SHA-256 해시](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.2/SHA256SUMS.txt)를 확인한 뒤, 첫 실행이 차단되면 Apple의 [‘그래도 열기’ 안내](https://support.apple.com/en-us/102445)를 따르세요. macOS·Ubuntu의 소스 빌드와 검증 절차는 [설치판 개발 안내](desktop-cross/README.md)에 있습니다.
 
 ### Windows 앱
 

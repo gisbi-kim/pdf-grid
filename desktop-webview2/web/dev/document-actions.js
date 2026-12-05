@@ -1,16 +1,102 @@
 'use strict';
 
 window.PDFGridDocumentActions = (() => {
-  const printResolution = 200 / 72;
+  const defaultPrintDpi = 200;
+  const quickPrintDpi = 120;
+  const printSettingsThreshold = 100;
 
-  async function renderPages(pdf, pages, canvas, signal) {
+  async function choosePrintSettings(count, openOriginal, signal) {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'pdfGridPrintSettings';
+    dialog.setAttribute('aria-labelledby', 'pdfGridPrintHeading');
+    dialog.innerHTML = `
+      <style>
+        #pdfGridPrintSettings { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); border: 1px solid #607647; border-radius: 14px; background: #20252b; color: #e5e9ed; padding: 24px; font: 14px/1.6 sans-serif; }
+        #pdfGridPrintSettings::backdrop { background: #0007; }
+        #pdfGridPrintSettings h2 { font-size: 18px; margin: 0 0 12px; }
+        #pdfGridPrintSettings label { display: grid; gap: 4px; margin: 0 0 12px; }
+        #pdfGridPrintSettings input, #pdfGridPrintSettings select, #pdfGridPrintSettings button { font: inherit; color: inherit; background: #303740; border: 1px solid #607647; border-radius: 7px; padding: 7px 10px; }
+        #pdfGridPrintSettings p { margin: 0 0 12px; }
+        #pdfGridPrintSettings p[role="alert"] { color: #ffb3a3; }
+        #pdfGridPrintSettings footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+        #pdfGridPrintSettings button[type="submit"] { background: #c7f481; color: #172516; }
+      </style>
+      <h2 id="pdfGridPrintHeading">인쇄 설정 · ${count}쪽</h2>
+      <form>
+        <label>원본 PDF 쪽 번호
+          <input name="range" type="text" placeholder="전체 · 예: 1-5, 8" autofocus aria-describedby="pdfGridPrintHelp">
+        </label>
+        <p id="pdfGridPrintHelp">범위를 입력하면 해당 쪽만 준비하며 미리보기의 쪽 번호는 1부터 시작합니다.</p>
+        <label>해상도
+          <select name="dpi">
+            <option value="${defaultPrintDpi}">표준 (${defaultPrintDpi} DPI)</option>
+            <option value="${quickPrintDpi}">빠른 인쇄 (${quickPrintDpi} DPI)</option>
+          </select>
+        </label>
+        <p role="alert" hidden></p>
+        <footer>
+          <button type="button" data-open-original hidden>Edge에서 원본 열기</button>
+          <button type="button" data-cancel>취소</button>
+          <button type="submit">미리보기</button>
+        </footer>
+      </form>`;
+    const form = dialog.querySelector('form');
+    const range = form.elements.namedItem('range');
+    const errorMessage = dialog.querySelector('[role="alert"]');
+    let settings;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        const indexes = range.value.trim() ? window.PDFGridTools.parsePages(range.value, count) : null;
+        settings = { indexes, dpi: Number(form.elements.namedItem('dpi').value) };
+        dialog.close();
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+        range.focus();
+      }
+    });
+    dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
+    if (openOriginal) {
+      const openButton = dialog.querySelector('[data-open-original]');
+      openButton.hidden = false;
+      openButton.onclick = async () => {
+        openButton.disabled = true;
+        try {
+          await openOriginal();
+          dialog.close();
+        } catch (error) {
+          errorMessage.textContent = error.message;
+          errorMessage.hidden = false;
+          openButton.disabled = false;
+        }
+      };
+    }
+    const close = () => dialog.close();
+    signal.addEventListener('abort', close, { once: true });
+    document.body.append(dialog);
+    try {
+      signal.throwIfAborted();
+      const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+      dialog.showModal();
+      await closed;
+      return settings;
+    } finally {
+      signal.removeEventListener('abort', close);
+      dialog.remove();
+    }
+  }
+
+  async function renderPages(pdf, pages, canvas, { indexes, dpi }, signal) {
     const sizes = new Map();
     const imageLoads = [];
-    for (let number = 1; number <= pdf.numPages; number++) {
+    const pageCount = indexes?.length ?? pdf.numPages;
+    for (let index = 0; index < pageCount; index++) {
+      const number = (indexes?.[index] ?? index) + 1;
       const page = await pdf.getPage(number);
       signal.throwIfAborted();
       const { width, height } = page.getViewport({ scale: 1 });
-      const scale = Math.min(printResolution, Math.sqrt(12000000 / (width * height)), 8192 / Math.max(width, height));
+      const scale = Math.min(dpi / 72, Math.sqrt(12000000 / (width * height)), 8192 / Math.max(width, height));
       const viewport = page.getViewport({ scale });
       canvas.width = Math.max(1, Math.ceil(viewport.width));
       canvas.height = Math.max(1, Math.ceil(viewport.height));
@@ -71,7 +157,7 @@ window.PDFGridDocumentActions = (() => {
     }
   }
 
-  async function printDocument(source, job) {
+  async function printDocument(source, job, settings) {
     const { signal } = job.controller;
     const pages = document.createElement('div');
     pages.id = 'pdfGridPrintPages';
@@ -87,7 +173,7 @@ window.PDFGridDocumentActions = (() => {
     signal.addEventListener('abort', abort, { once: true });
     document.body.append(pages);
     try {
-      const pageRules = await Promise.race([renderPages(source.pdf, pages, canvas, signal), aborted]);
+      const pageRules = await Promise.race([renderPages(source.pdf, pages, canvas, settings, signal), aborted]);
       signal.throwIfAborted();
       canvas.width = canvas.height = 0;
       job.showing = true;
@@ -167,7 +253,7 @@ window.PDFGridDocumentActions = (() => {
 
     function syncPrint() {
       printButton.disabled = !!job || !getDocument();
-      printButton.textContent = job && !job.showing ? '인쇄 준비 중…' : '인쇄';
+      printButton.textContent = job && !job.choosing && !job.showing ? '인쇄 준비 중…' : '인쇄';
       printButton.setAttribute('aria-busy', String(!!job));
     }
 
@@ -176,10 +262,17 @@ window.PDFGridDocumentActions = (() => {
       const source = getDocument();
       if (!source) { notify('인쇄할 PDF를 먼저 열어 주세요.'); return; }
       const controller = new AbortController();
-      job = { owner: source.owner, controller, showing: false };
+      const choosing = source.pdf.numPages >= printSettingsThreshold;
+      job = { owner: source.owner, controller, choosing, showing: false };
       syncPrint();
       try {
-        await printDocument(source, job);
+        const settings = choosing
+          ? await choosePrintSettings(source.pdf.numPages, source.openOriginal, controller.signal)
+          : { indexes: null, dpi: defaultPrintDpi };
+        if (!settings || controller.signal.aborted) return;
+        job.choosing = false;
+        syncPrint();
+        await printDocument(source, job, settings);
       } catch (error) {
         if (!controller.signal.aborted) notify(`PDF를 인쇄하지 못했습니다. ${error.message}`);
       } finally {
@@ -198,7 +291,7 @@ window.PDFGridDocumentActions = (() => {
       },
       bind(target) {
         target.addEventListener('keydown', event => {
-          if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
+          if (job?.choosing || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
           const modified = event.ctrlKey || event.metaKey;
           // WebView2 reserves Ctrl+P for printing the underlying browser page.
           const printKey = !windowsDesktop && modified && (event.code === 'KeyP' || event.key.toLowerCase() === 'p') && enabled();

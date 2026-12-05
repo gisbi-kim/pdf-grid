@@ -25,7 +25,7 @@ import (
 //go:embed web
 var assets embed.FS
 
-const version = "1.8.1"
+const version = "1.8.2"
 const identity = "pdf-grid-webview2-v1"
 const address = "127.0.0.1:49383"
 
@@ -148,6 +148,7 @@ const bridgeJS = `(function(){
  saveResult:(name,bytes)=>new Promise((resolve,reject)=>{const id=crypto.randomUUID();saves.set(id,{resolve,reject});window.nativeSave(token,id,name,encode(bytes)).catch(error=>{saves.delete(id);reject(error)})}),
  copyPDFImage:bytes=>window.nativeCopy(token,encode(bytes)),
  copyPDFPath:id=>task("nativeCopyPDFPath",id),
+ openOriginalPDF:id=>window.nativeOpenOriginalPDF(token,id),
  openExternal:url=>window.nativeOpenExternal(token,url),
  fullscreen:enabled=>task("nativeFullscreen",enabled),
  checkForUpdates:()=>task("nativeCheckUpdates"),

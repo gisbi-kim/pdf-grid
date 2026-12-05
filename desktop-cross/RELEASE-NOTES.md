@@ -1,10 +1,12 @@
+PDF Grid 1.8.2 lets you choose the original page range before preparing the print preview for PDFs with 100 pages or more. An optional 120 DPI mode prepares the preview faster. Standard printing uses up to 200 DPI.
+
 PDF Grid 1.8.1 fixes missing characters in print previews and printouts for PDFs with embedded fonts.
 
 PDF Grid 1.8.0 adds printing and fullscreen reading. Click **인쇄** or use Command+P on Mac and Ctrl+P on Ubuntu to print the active PDF tab. Click **전체 화면** or press F11 to enter fullscreen. Esc or F11 exits fullscreen.
 
 - **Apple Silicon Mac** uses the `mac-arm64.dmg` file on macOS 13 or later.
 - **Intel Mac** uses the `mac-x64.dmg` file on macOS 13 or later.
-- **Ubuntu 24.04 LTS, x86-64** uses the `linux-amd64.deb` file. Run `sudo apt install ./PDF-Grid-1.8.1-linux-amd64.deb` from the download folder.
+- **Ubuntu 24.04 LTS, x86-64** uses the `linux-amd64.deb` file. Run `sudo apt install ./PDF-Grid-1.8.2-linux-amd64.deb` from the download folder.
 
 On Mac, open the disk image and drag PDF Grid to Applications. This build uses an ad hoc signature and has not been notarized by Apple. Check the downloaded file against `SHA256SUMS.txt`. If the first launch is blocked, see [Apple’s instructions for opening an app that hasn’t been notarized](https://support.apple.com/en-us/102445).
 
