@@ -33,6 +33,12 @@
    await until(()=>fullscreen.getAttribute('aria-pressed')==='false');
    await nativeTestStage('assert-window');
    const printButton=document.querySelector('#printPDF'), originalPrint=window.print;
+   const firstPage=await frame.gridPrintDocument().pdf.getPage(1), originalRender=firstPage.render;
+   let printCanvasDocument;
+   firstPage.render=function(options){
+    if(options.intent==='print')printCanvasDocument=options.canvasContext.canvas.ownerDocument;
+    return originalRender.call(this,options);
+   };
    let preparedPrint;
    window.print=()=>{
     preparedPrint=[...document.querySelectorAll('#pdfGridPrintPages img')].map(image=>image.naturalWidth>image.naturalHeight);
@@ -47,8 +53,9 @@
      throw Error('Print remains busy: '+images.filter(img=>img.complete).length+' loaded / '+images.length+' images, dialog called='+!!preparedPrint);
     }
     if(!preparedPrint)throw Error(frame.document.querySelector('#toast').textContent||'Print dialog was not requested');
+    if(printCanvasDocument!==frame.document)throw Error('Print canvas cannot access the PDF viewer’s embedded fonts');
     if(preparedPrint.length!==24||!preparedPrint[3]||preparedPrint[0]||document.querySelector('#pdfGridPrintPages'))throw Error('Print lost PDF pages or rotation');
-   }finally{window.print=originalPrint}
+   }finally{window.print=originalPrint;firstPage.render=originalRender}
    const pathTab=document.querySelector('#pdfTabList [aria-selected="true"]');
    pathTab.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:180,clientY:30}));
    const copyPath=document.querySelector('#pdfTabContextMenu [role="menuitem"]');

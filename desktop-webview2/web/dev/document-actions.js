@@ -79,7 +79,8 @@ window.PDFGridDocumentActions = (() => {
     pages.style.display = 'none';
     const style = document.createElement('style');
     style.media = 'print';
-    const canvas = document.createElement('canvas');
+    // PDF.js registers embedded fonts in the viewer document's FontFaceSet.
+    const canvas = source.ownerDocument.createElement('canvas');
     const title = document.title;
     let abort;
     const aborted = new Promise((_, reject) => { abort = () => reject(signal.reason); });

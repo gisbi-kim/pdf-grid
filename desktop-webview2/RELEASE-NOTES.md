@@ -1,4 +1,8 @@
-PDF Grid 1.8.0 for Windows 10/11 x64
+PDF Grid 1.8.1 for Windows 10/11 x64
+
+- Fixed missing characters in print previews and printouts for PDFs with embedded fonts.
+
+### 1.8.0
 
 - Click **인쇄** to print the selected PDF tab. The print dialog offers printer and page-range selection.
 - Click **전체 화면** or press F11 to fill the monitor. Press Esc or F11 to restore the previous window size and position.
