@@ -27,7 +27,8 @@ public class MainActivity extends Activity {
     private final Map<String, Uri> incoming = new ConcurrentHashMap<>();
     private final ArrayList<Uri> pending = new ArrayList<>();
     private boolean ready, immersive;
-    private File output, saveFile;
+    private File output;
+    private volatile File saveFile;
     private OutputStream stream;
     private long expected, written;
     private String outputName, outputKind;
@@ -242,7 +243,8 @@ public class MainActivity extends Activity {
         }
         @Override public void onWrite(PageRange[] ranges, ParcelFileDescriptor destination, CancellationSignal cancel, WriteResultCallback callback) {
             ArrayList<PageRange> actual = new ArrayList<>();
-            try (PdfDocument doc = new PdfDocument(); OutputStream out = new FileOutputStream(destination.getFileDescriptor())) {
+            PdfDocument doc = new PdfDocument();
+            try (OutputStream out = new FileOutputStream(destination.getFileDescriptor())) {
                 for (int i = 0; i < renderer.getPageCount(); i++) {
                     if (cancel.isCanceled()) { callback.onWriteCancelled(); return; }
                     boolean selected = false;
@@ -265,6 +267,7 @@ public class MainActivity extends Activity {
                 doc.writeTo(out);
                 callback.onWriteFinished(actual.toArray(new PageRange[0]));
             } catch (Exception ex) { callback.onWriteFailed("인쇄 파일 생성 실패"); }
+            finally { doc.close(); }
         }
         @Override public void onFinish() { if (renderer != null) renderer.close(); file.delete(); }
     }
