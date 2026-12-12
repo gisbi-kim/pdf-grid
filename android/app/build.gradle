@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.gisbikim.pdfgrid'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.gisbikim.pdfgrid'
+        minSdk 26
+        targetSdk 34
+        versionCode 18201
+        versionName '1.8.2-android.1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets { main { assets.srcDir layout.buildDirectory.dir('generated/pdfgrid-assets') } }
+}
+def syncAssets = tasks.register('syncPdfGridAssets', Sync) {
+    from('../../') {
+        include 'index.html', 'dev/**', 'viewer/**', 'LICENSE-PDFJS.txt'
+        exclude 'dev/tests/**', 'dev/README.md'
+    }
+    from('src/main/web') 
+    into(layout.buildDirectory.dir('generated/pdfgrid-assets'))
+    filesMatching('index.html') {
+        filter { line -> line.replace('</head>', '<script defer src="/android-bridge.js"></script></head>') }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(syncAssets) }

@@ -9,7 +9,7 @@ PDF 여러 페이지를 연속 격자로 펼치고, 논문의 인용과 읽던 �
 
 **실행:** https://gisbi-kim.github.io/pdf-grid/
 
-**설치 파일:** [Windows · macOS · Ubuntu](#설치)
+**설치 파일:** [Windows · macOS · Ubuntu · Android](#설치)
 
 - 각 PDF 탭 제목 왼쪽의 작은 **↻ 아이콘**으로 해당 PDF만 새로고침 (다른 탭·선택·읽기 위치 유지)
 - 설치판: Ctrl+R / F5로 다시 빌드된 현재 PDF를 불러오기 (탭·보기 위치 유지)
@@ -78,6 +78,8 @@ PDF 파일은 브라우저 안에서 처리되며 서버로 업로드되지 않�
 | 1.8.2 | 100쪽 이상 PDF의 인쇄 준비 개선 | 준비 전 쪽 범위 및 해상도 선택, Windows에서는 Edge로 원본 열기 |
 
 ## 설치
+
+Android: [Android APK 배포 목록](https://github.com/gisbi-kim/pdf-grid/releases?q=android-v&expanded=true) · [Android 앱 빌드 안내](android/README.md). Android 8.0 이상에서 설치할 수 있으며 첫 버전은 디버그 서명된 APK입니다. 기존 데스크톱 최신 릴리스는 유지됩니다.
 
 | 운영체제 | 다운로드 | 설치 방법 |
 | --- | --- | --- |
