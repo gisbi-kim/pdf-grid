@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.gisbikim.pdfgrid'
         minSdk 26
         targetSdk 34
-        versionCode 18201
-        versionName '1.8.2-android.1'
+        versionCode 18301
+        versionName '1.8.3-android.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

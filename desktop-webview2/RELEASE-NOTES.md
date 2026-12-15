@@ -1,4 +1,8 @@
-PDF Grid 1.8.2 for Windows 10/11 x64
+PDF Grid 1.8.3 for Windows 10/11 x64
+
+PDF Grid 1.8.3 prioritizes visible pages, speeds up repeated searches and reuses the source document when splitting a PDF into multiple files. Rendering resolution is unchanged.
+
+### 1.8.2
 
 - For PDFs with 100 pages or more, choose the original page range before generating the print preview. Only the selected pages are prepared.
 - Use the optional 120 DPI quick mode for faster preparation. The standard mode uses up to 200 DPI.
