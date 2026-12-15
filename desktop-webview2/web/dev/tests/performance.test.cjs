@@ -38,3 +38,40 @@ test('search keeps original offsets for Korean, ligatures and combining marks',(
     assert.equal(text.slice(starts?.[at]??at,ends?.[at+query.length-1]??(at+query.length)),expected);
   }
 });
+test('mounted sheets follow jumps in page order and keep overlapping nodes',()=>{
+  const children=[],removed=[];
+  const world={insertBefore(el,before){
+    children.splice(before?children.indexOf(before):children.length,0,el);
+    el.parentNode=this;
+  }};
+  const items=Array.from({length:1001},(_,index)=>({index,el:{index,remove(){
+    removed.push(index);children.splice(children.indexOf(this),1);this.parentNode=null;
+  }}}));
+  const ctx={world,items,mounted:[],cellH:800,GAP:20,PAD:32,cols:2,scale:1,
+    stage:{clientHeight:850},positionItem(){}};
+  vm.runInNewContext(section('function mountRows()', 'let jumpQueued'),ctx);
+  for(const top of [0,820,1640,820,399000,409200,0]){
+    const previous=children.slice();
+    removed.length=0;ctx.stage.scrollTop=top;ctx.mountRows();
+    assert.ok(children.length<=10);
+    assert.deepEqual(children.map(el=>el.index),ctx.mounted.map(item=>item.index));
+    for(const el of children)if(previous.includes(el))assert.ok(!removed.includes(el.index));
+    for(const item of items){
+      const y=32+Math.floor(item.index/2)*820;
+      if(y<top+1150&&y+800>top-300)assert.ok(children.includes(item.el));
+    }
+  }
+});
+test('a result spanning text runs moves its active state without rebuilding marks',()=>{
+  const mark=active=>({classList:{active,add(){this.active=true},remove(){this.active=false}}});
+  const a=mark(true),b=mark(true),c=mark(false);
+  const item={index:0,searchLayer:{style:{}},searchDivs:[],searchPaintEpoch:3,
+    unitScale:1,searchPaintActive:0,marks:new Map([[0,[a,b]],[1,[c]]])};
+  const ctx={stage:{dataset:{}},doc:{},searchEpoch:3,searchActive:1,searchMatches:[{},{}],
+    searchByPage:new Map([[0,[]]]),nearbyRows:()=>[item],nearby:()=>true,scale:1};
+  vm.runInNewContext(section('function paintSearchLayers()', 'function queueSearch('),ctx);
+  ctx.paintSearchLayers();
+  assert.deepEqual([a,b,c].map(m=>m.classList.active),[false,false,true]);
+  ctx.searchActive=0;ctx.paintSearchLayers();
+  assert.deepEqual([a,b,c].map(m=>m.classList.active),[true,true,false]);
+});

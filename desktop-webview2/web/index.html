@@ -119,9 +119,30 @@ function setGridViewportRows(value){
   scale=Math.max(.01,(stage.clientHeight-PAD*2)/(count*cellH+(count-1)*GAP));
   position();go(anchor);saveView();
 }
-function positionItem(item,offset){
-  item.left=offset+(item.index%cols)*(cellW+GAP)*scale+(cellW-item.w)*scale/2;
-  item.top=PAD+Math.floor(item.index/cols)*(cellH+GAP)*scale+(cellH-item.h)*scale/2;
+// Coordinates stay available for offscreen links, search and history jumps.
+let gridOffset=0;
+class GridSheet {
+  constructor(index){
+    this.index=index;
+    this.w=this.rawW=cellW;this.h=this.rawH=cellH;
+    this.unitScale=1;this.rendered=0;
+  }
+  get el(){
+    if(!this.element){
+      const item=this,index=this.index;
+      const el=document.createElement('div'),num=document.createElement('span');
+      el.className='sheet';num.className='num';num.textContent=index+1;el.append(num);
+      el.onclick=()=>{if(drag?.moved)return;selectSheet(index)};
+      el.ondblclick=e=>{if(e.defaultPrevented||(stage.dataset.mode&&stage.dataset.mode!=='hand')||e.target.closest?.('.pdfLink'))return;const next=Math.min((stage.clientWidth-PAD*2)/item.w,(stage.clientHeight-PAD*2)/item.h);zoom(next/scale);stage.scrollLeft=item.left-(stage.clientWidth-item.w*scale)/2;stage.scrollTop=item.top-(stage.clientHeight-item.h*scale)/2;scheduleRender()};
+      this.element=el;
+    }
+    return this.element;
+  }
+  get left(){return gridOffset+(this.index%cols)*(cellW+GAP)*scale+(cellW-this.w)*scale/2}
+  get top(){return PAD+Math.floor(this.index/cols)*(cellH+GAP)*scale+(cellH-this.h)*scale/2}
+}
+let mounted=[];
+function positionItem(item){
   item.el.style.cssText=`left:${item.left}px;top:${item.top}px;width:${item.w*scale}px;height:${item.h*scale}px`;
 }
 function updatePageSize(item,size){
@@ -129,15 +150,15 @@ function updatePageSize(item,size){
   item.rawW=size.width;item.rawH=size.height;
   item.unitScale=Math.min(cellW/size.width,cellH/size.height);
   item.w=size.width*item.unitScale;item.h=size.height*item.unitScale;
-  positionItem(item,Math.max(PAD,(stage.clientWidth-(cols*cellW+(cols-1)*GAP)*scale)/2));
+  positionItem(item);
   scheduleRender();
 }
 function position(){
   const gridW=(cols*cellW+(cols-1)*GAP)*scale;
-  const offset=Math.max(PAD,(stage.clientWidth-gridW)/2);
+  gridOffset=Math.max(PAD,(stage.clientWidth-gridW)/2);
   world.style.width=Math.max(stage.clientWidth,gridW+PAD*2)+'px';
   world.style.height=(Math.ceil(items.length/cols)*(cellH+GAP)-GAP)*scale+PAD*2+'px';
-  for(const item of items)positionItem(item,offset);
+  for(const item of mounted)positionItem(item);
   controls();scheduleRender();
 }
 function fit(){if(!doc)return;fitScale=Math.max(.01,(stage.clientWidth-PAD*2)/(cols*cellW+(cols-1)*GAP));const page=currentPage();scale=fitScale;position();go(page)}
@@ -152,7 +173,7 @@ function zoom(factor,cx=stage.clientWidth/2,cy=stage.clientHeight/2,nextX=cx,nex
   stage.scrollLeft=wx*scale+offset-nextX;stage.scrollTop=wy*scale+PAD-nextY;scheduleRender();
 }
 function nearby(item,margin=300){return item.left<stage.scrollLeft+stage.clientWidth+margin&&item.left+item.w*scale>stage.scrollLeft-margin&&item.top<stage.scrollTop+stage.clientHeight+margin&&item.top+item.h*scale>stage.scrollTop-margin}
-function release(item){resident.delete(item);item.linkLayer?.remove();item.linkLayer=null;item.searchTask?.cancel();item.searchTask=null;item.searchLayer?.remove();item.searchLayer=null;item.searchDivs=null;item.task?.cancel();if(item.canvas){item.canvas.remove();item.canvas.width=0;item.canvas.height=0;item.canvas=null}item.rendered=0;if(!item.task&&item.page){item.page.cleanup();item.page=null}}
+function release(item){resident.delete(item);item.linkLayer?.remove();item.linkLayer=null;item.searchTask?.cancel();item.searchTask=null;item.searchLayer?.remove();item.searchLayer=null;item.searchDivs=null;item.marks=null;item.task?.cancel();if(item.canvas){item.canvas.remove();item.canvas.width=0;item.canvas.height=0;item.canvas=null}item.rendered=0;if(!item.task&&item.page){item.page.cleanup();item.page=null}}
 // All sheets fit inside their row, even for rotated or mixed-size pages.
 function nearbyRows(){
   const stride=(cellH+GAP)*scale,top=stage.scrollTop-PAD;
@@ -161,9 +182,38 @@ function nearbyRows(){
   return items.slice(first*cols,end*cols);
 }
 const resident=new Set();
-function scheduleRender(){
+// Keep a buffer beyond the render margin. Insert only entering rows, in PDF
+// order, so overlapping rows retain focus and text selections while scrolling.
+function mountRows(){
+  const stride=(cellH+GAP)*scale,top=stage.scrollTop-PAD;
+  const first=items.length<=64?0:Math.max(0,Math.floor((top-900)/stride)*cols);
+  const end=items.length<=64?items.length:Math.min(items.length,Math.ceil((top+stage.clientHeight+900)/stride)*cols);
+  if(mounted[0]?.index===first&&mounted.length===end-first)return;
+  for(const item of mounted)if(item.index<first||item.index>=end)item.el.remove();
+  mounted=items.slice(first,end);
+  let before=null;
+  for(let i=mounted.length-1;i>=0;i--){
+    const item=mounted[i];
+    if(!item.el.parentNode){
+      positionItem(item);
+      world.insertBefore(item.el,before);
+    }
+    before=item.el;
+  }
+}
+let jumpQueued=false;
+function scheduleRender(jump=false){
+  // Start PDF.js requests before the next animation frame for explicit jumps.
+  // Coalesce fit/column changes that set the scroll position twice.
+  if(jump===true&&!jumpQueued){
+    jumpQueued=true;
+    queueMicrotask(()=>{
+      jumpQueued=false;
+      if(doc&&items.length&&viewReady){mountRows();renderVisible()}
+    });
+  }
   if(!renderFrame)renderFrame=requestAnimationFrame(()=>{
-    renderFrame=0;controls();readingTools?.viewport();
+    renderFrame=0;mountRows();controls();readingTools?.viewport();
     for(const item of resident)if(!nearby(item,900))release(item);
     renderVisible();paintSearchLayers();saveView();
   });
@@ -220,18 +270,12 @@ function selectSheet(index){
   selectedSheet?.classList.add('selected');
 }
 async function layout(){
-  if(!doc)return;const g=++generation;items.forEach(release);items=[];selectedSheet=null;world.replaceChildren();
+  if(!doc)return;const g=++generation;items.forEach(release);items=[];selectedSheet=null;mounted=[];world.replaceChildren();
   try{
     const page=await doc.getPage(1);if(g!==generation)return;
     const size=page.getViewport({scale:1});cellW=size.width;cellH=size.height;
-    const fragment=document.createDocumentFragment();
-    for(let index=0;index<doc.numPages;index++){
-      const el=document.createElement('div'),num=document.createElement('span');el.className='sheet';num.className='num';num.textContent=index+1;el.append(num);fragment.append(el);
-      const item={index,el,w:cellW,h:cellH,rawW:cellW,rawH:cellH,unitScale:1,rendered:0};items.push(item);
-      el.onclick=()=>{if(drag?.moved)return;selectSheet(index)};
-      el.ondblclick=e=>{if(e.defaultPrevented||(stage.dataset.mode&&stage.dataset.mode!=='hand')||e.target.closest?.('.pdfLink'))return;const next=Math.min((stage.clientWidth-PAD*2)/item.w,(stage.clientHeight-PAD*2)/item.h);zoom(next/scale);stage.scrollLeft=item.left-(stage.clientWidth-item.w*scale)/2;stage.scrollTop=item.top-(stage.clientHeight-item.h*scale)/2;scheduleRender()};
-    }
-    world.append(fragment);stage.scrollTop=0;fit();
+    items=Array.from({length:doc.numPages},(_,index)=>new GridSheet(index));
+    stage.scrollTop=0;fit();mountRows();
     $('status').textContent=`전체 ${doc.numPages}쪽 · ${cols}열 × ${Math.ceil(doc.numPages/cols)}행 · 스크롤 이동 · Ctrl/⌘ + 휠 확대`;
   }catch(e){if(g===generation)notice('페이지를 불러오지 못했습니다: '+e.message)}
 }
@@ -268,7 +312,7 @@ async function openFile(file,restored=null,focus=true){
       stage.scrollLeft=Math.max(0,Number(view.left)||0)*scale;stage.scrollTop=Math.max(0,Number(view.top)||0)*scale;controls();scheduleRender();
     }
     if(restored?.view?.page){selectSheet(Math.max(0,Math.min(items.length-1,restored.view.page-1)))}
-    clearSearch();searchCache=new Map();if($('searchInput').value.trim())runSearch();viewReady=true;readingTools?.reset(restored?.navigation);saveView();if(persistDocument&&!restored)saveFile(file,activeFileKey,id);if(focus)stage.focus();return true;
+    clearSearch();searchCache=new Map();if($('searchInput').value.trim())runSearch();viewReady=true;scheduleRender(true);readingTools?.reset(restored?.navigation);saveView();if(persistDocument&&!restored)saveFile(file,activeFileKey,id);if(focus)stage.focus();return true;
   }catch(e){if(id===loadGeneration){viewReady=!!doc;notice('PDF를 열지 못했습니다: '+e.message);$('status').textContent=doc?'이전 PDF를 유지합니다. 빌드가 끝난 뒤 다시 시도해 주세요.':'다른 PDF를 선택해 주세요.'}return false}finally{if(loadingTask===task)loadingTask=null;if(id===loadGeneration)updatePrintState()}
 }
 // PDF link annotations and document-outline destinations.
@@ -346,7 +390,7 @@ function searchControls(message){
 }
 function clearSearch(){
   ++searchEpoch;pendingSearchCenter=null;clearTimeout(searchTimer);searchBusy=false;searchMatches=[];searchByPage=new Map();searchActive=-1;
-  for(const item of items){item.searchLayer?.remove();item.searchTask?.cancel();item.searchLayer=null;item.searchTask=null;item.searchDivs=null}
+  for(const item of resident){item.searchLayer?.remove();item.searchTask?.cancel();item.searchLayer=null;item.searchTask=null;item.searchDivs=null;item.marks=null}
   searchControls(doc?'검색어를 입력하세요':'PDF를 열어 주세요');
 }
 let searchSegmenter;
@@ -405,7 +449,7 @@ function visitSearch(delta){
   searchActive=(searchActive+delta+searchMatches.length)%searchMatches.length;searchControls();
   const match=searchMatches[searchActive],item=items[match.page];selectSheet(match.page);pendingSearchCenter=match;
   stage.scrollLeft=Math.max(0,item.left-(stage.clientWidth-item.w*scale)/2);
-  stage.scrollTop=Math.max(0,item.top-24);paintSearchLayers();scheduleRender();
+  stage.scrollTop=Math.max(0,item.top-24);mountRows();paintSearchLayers();scheduleRender();
   requestAnimationFrame(centerSearchMatch);
 }
 function centerSearchMatch(){
@@ -418,6 +462,7 @@ function centerSearchMatch(){
 }
 function markSearchText(item,text){
   const matches=searchByPage.get(item.index)||[];
+  item.marks=new Map();
   let cursor=0;
   item.searchDivs.forEach((div,i)=>{
     const run=text.runs[i];if(!run)return;if(!matches.length){div.textContent=run.text;return}div.replaceChildren();let offset=0;
@@ -428,6 +473,8 @@ function markSearchText(item,text){
       if(start>=end)continue;
       div.append(document.createTextNode(run.text.slice(offset,start)));
       const mark=document.createElement('mark');mark.textContent=run.text.slice(start,end);mark.classList.toggle('active',match.id===searchActive);div.append(mark);offset=end;
+      if(!item.marks.has(match.id))item.marks.set(match.id,[]);
+      item.marks.get(match.id).push(mark);
     }
     div.append(document.createTextNode(run.text.slice(offset)));
   });
@@ -441,7 +488,12 @@ function paintSearchLayers(){
     if(!nearby(item)||(!selecting&&!searchByPage.has(item.index)))continue;
     if(item.searchLayer){
       item.searchLayer.style.transform=`scale(${scale*item.unitScale})`;
-      if(item.searchDivs&&(item.searchPaintEpoch!==epoch||item.searchPaintActive!==searchActive))markSearchText(item,item.searchText);
+      if(item.searchDivs&&item.searchPaintEpoch!==epoch)markSearchText(item,item.searchText);
+      else if(item.marks&&item.searchPaintActive!==searchActive){
+        for(const mark of item.marks.get(item.searchPaintActive)||[])mark.classList.remove('active');
+        for(const mark of item.marks.get(searchActive)||[])mark.classList.add('active');
+        item.searchPaintActive=searchActive;
+      }
       continue;
     }
     resident.add(item);
@@ -460,7 +512,14 @@ function paintSearchLayers(){
     })();
   }
 }
-$('searchInput').addEventListener('input',()=>{clearSearch();searchTimer=setTimeout(()=>{searchTimer=0;runSearch()},200)});
+function queueSearch(event){
+  clearSearch();searchTimer=0;
+  if(event.isComposing||!doc||!$('searchInput').value.trim())return;
+  const delay=searchCache.size===doc.numPages?45:120;
+  searchTimer=setTimeout(()=>{searchTimer=0;runSearch()},delay);
+}
+$('searchInput').addEventListener('input',queueSearch);
+$('searchInput').addEventListener('compositionend',queueSearch);
 $('searchInput').addEventListener('keydown',e=>{
   if(e.isComposing)return;
   if(e.key==='Enter'){e.preventDefault();if(searchTimer){clearTimeout(searchTimer);searchTimer=0;runSearch()}else visitSearch(e.shiftKey?-1:1)}
@@ -472,7 +531,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 
 $('open').onclick=$('openEmpty').onclick=()=>$('file').click();$('file').onchange=e=>{openPickedFiles([...e.target.files]);e.target.value=''};
 $('cols').onchange=()=>{const page=currentPage();cols=Math.max(1,Math.min(10,Math.round(Number($('cols').value)||2)));$('cols').value=cols;fit();go(page);if(doc)$('status').textContent=`전체 ${doc.numPages}쪽 · ${cols}열 × ${Math.ceil(doc.numPages/cols)}행 · 스크롤 이동 · Ctrl/⌘ + 휠 확대`};
-function scrollGridTo(top){stage.scrollTop=Math.max(0,Math.min(maxGridScrollTop(),top));stage.scrollLeft=0;controls();scheduleRender()}
+function scrollGridTo(top){stage.scrollTop=Math.max(0,Math.min(maxGridScrollTop(),top));stage.scrollLeft=0;controls();scheduleRender(true)}
 function go(n){if(!doc||!items.length)return;const page=Math.max(1,Math.min(doc.numPages,Math.round(n)||1)),row=Math.floor((page-1)/cols);scrollGridTo(row===0?0:PAD+row*(cellH+GAP)*scale)}
 function moveRows(direction){
   if(!canMoveRows(direction))return false;
