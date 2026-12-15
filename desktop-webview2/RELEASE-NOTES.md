@@ -1,4 +1,8 @@
-PDF Grid 1.8.3 for Windows 10/11 x64
+PDF Grid 1.8.4 for Windows 10/11 x64
+
+PDF Grid 1.8.4 pre-renders up to two screens in the reading direction and retains recently drawn pages for quick reversals within a memory budget. Page Down and Page Up preserve horizontal position. Zooming in long documents and moving between search results require less layout work. Image-heavy pages may still take time to appear during rapid paging.
+
+### 1.8.3
 
 PDF Grid 1.8.3 prioritizes visible pages, speeds up repeated searches and reuses the source document when splitting a PDF into multiple files. Rendering resolution is unchanged.
 

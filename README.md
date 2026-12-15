@@ -37,6 +37,7 @@ PDF 여러 페이지를 연속 격자로 펼치고, 논문의 인용과 읽던 �
 - 마우스 드래그: 화면 이동
 - 텍스트 선택 모드에서 더블클릭: 단어 선택 (확대율·스크롤 위치 유지)
 - 이동 모드에서 더블클릭: 해당 페이지 확대
+- Page Down / Page Up으로 한 화면의 약 7/8씩 아래 또는 위로 이동합니다. 가로 위치는 유지됩니다.
 - 좌우 방향키: 이전/다음 행 이동
 - 0: 화면 맞춤
 
@@ -77,6 +78,7 @@ PDF 파일은 브라우저 안에서 처리되며 서버로 업로드되지 않�
 | 1.8.1 | 일부 PDF의 인쇄 글자 깨짐 수정 | 인쇄용 이미지를 PDF 글꼴이 로드된 뷰어에서 렌더링 |
 | 1.8.2 | 100쪽 이상 PDF의 인쇄 준비 개선 | 준비 전 쪽 범위 및 해상도 선택, Windows에서는 Edge로 원본 열기 |
 | 1.8.3 | 페이지 이동·본문 검색·PDF 분리 속도 개선 | 화면에 보이는 쪽을 먼저 그리고, 여러 파일로 분리할 때 원본을 한 번만 읽습니다. |
+| 1.8.4 | Page Down·Up, 확대·축소 및 검색 개선 | 읽는 방향으로 최대 두 화면을 미리 그립니다. 이미지가 많은 문서를 빠르게 넘기면 일부 쪽이 늦게 표시될 수 있습니다. |
 
 ## 설치
 
@@ -85,11 +87,11 @@ Android: [Android APK 배포 목록](https://github.com/gisbi-kim/pdf-grid/relea
 | 운영체제 | 다운로드 | 설치 방법 |
 | --- | --- | --- |
 | Windows 10/11 x64 | [설치 EXE](https://github.com/gisbi-kim/pdf-grid/releases/latest/download/PDF-Grid-Setup.exe) | 설치 프로그램을 실행합니다. |
-| macOS 13 이상, Apple Silicon (M 시리즈) | [Apple Silicon DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.3/PDF-Grid-1.8.3-mac-arm64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
-| macOS 13 이상, Intel | [Intel DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.3/PDF-Grid-1.8.3-mac-x64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
-| Ubuntu 24.04 LTS, x86-64 | [DEB](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.3/PDF-Grid-1.8.3-linux-amd64.deb) | 다운로드 폴더에서 `sudo apt install ./PDF-Grid-1.8.3-linux-amd64.deb`를 실행합니다. |
+| macOS 13 이상, Apple Silicon (M 시리즈) | [Apple Silicon DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.4/PDF-Grid-1.8.4-mac-arm64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
+| macOS 13 이상, Intel | [Intel DMG](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.4/PDF-Grid-1.8.4-mac-x64.dmg) | DMG를 열고 PDF Grid를 응용 프로그램 폴더에 넣습니다. |
+| Ubuntu 24.04 LTS, x86-64 | [DEB](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.4/PDF-Grid-1.8.4-linux-amd64.deb) | 다운로드 폴더에서 `sudo apt install ./PDF-Grid-1.8.4-linux-amd64.deb`를 실행합니다. |
 
-Mac 배포판은 Apple 공증을 받지 않았습니다. 다운로드 출처와 [SHA-256 해시](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.3/SHA256SUMS.txt)를 확인한 뒤, 첫 실행이 차단되면 Apple의 [‘그래도 열기’ 안내](https://support.apple.com/en-us/102445)를 따르세요. macOS·Ubuntu의 소스 빌드와 검증 절차는 [설치판 개발 안내](desktop-cross/README.md)에 있습니다.
+Mac 배포판은 Apple 공증을 받지 않았습니다. 다운로드 출처와 [SHA-256 해시](https://github.com/gisbi-kim/pdf-grid/releases/download/desktop-cross-v1.8.4/SHA256SUMS.txt)를 확인한 뒤, 첫 실행이 차단되면 Apple의 [‘그래도 열기’ 안내](https://support.apple.com/en-us/102445)를 따르세요. macOS·Ubuntu의 소스 빌드와 검증 절차는 [설치판 개발 안내](desktop-cross/README.md)에 있습니다.
 
 ### Windows 앱
 

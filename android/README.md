@@ -1,6 +1,6 @@
 # PDF Grid for Android
 
-Native Android WebView application bundling the shared PDF Grid 1.8.3 UI.
+Native Android WebView application bundling the shared PDF Grid 1.8.4 UI.
 The app works offline, with no INTERNET or broad storage permission. The
 system document picker opens PDFs; PDF file associations and Android Share
 intents open documents in the viewer. Existing touch zoom and pan, grid,

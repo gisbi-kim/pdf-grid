@@ -56,5 +56,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=android-v1.8.3-build.${GITHUB_RUN_NUMBER}
+          TAG=android-v1.8.4-build.${GITHUB_RUN_NUMBER}
           gh release create "$TAG" PDF-Grid-Android.apk SHA256SUMS-Android.txt --target "$GITHUB_SHA" --title "PDF Grid Android $TAG" --notes "Offline Android WebView build. Debug signed; update compatibility is not guaranteed between builds." --latest=false
