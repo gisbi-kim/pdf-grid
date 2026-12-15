@@ -42,14 +42,16 @@
     return output.save();
   }
   async function extract(bytes, indexes, lib) {
-    const input = await loadPDF(bytes, lib);
+    return extractPages(await loadPDF(bytes, lib), indexes, lib);
+  }
+  async function extractPages(input, indexes, lib) {
     if (!indexes.length || indexes.some(i => !Number.isInteger(i) || i < 0 || i >= input.getPageCount())) throw new Error('잘못된 페이지 선택입니다.');
     const output = await lib.PDFDocument.create();
     const pages = await output.copyPages(input, indexes);
     pages.forEach(page => output.addPage(page));
     return output.save();
   }
-  const api = {parsePages, splitGroups, loadPDF, combine, extract};
+  const api = {parsePages, splitGroups, loadPDF, combine, extract, extractPages};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PDFGridTools = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

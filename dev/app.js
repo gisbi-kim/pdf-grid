@@ -878,7 +878,17 @@ $('mergeRun').onclick = () => run(async () => { clearResults(); message('PDF를 
 $('splitRun').onclick = () => run(async () => {
   const groups = core.splitGroups($('splitRange').value, splitFile.count, document.querySelector('[name=splitMode]:checked').value === 'each');
   clearResults(); const files = [], base = safeBase(splitFile.name);
-  for (let i = 0; i < groups.length; i++) { message(`PDF를 분리하는 중… ${i + 1} / ${groups.length}`); await new Promise(resolve => setTimeout(resolve, 0)); files.push({name: `${base}_part-${String(i + 1).padStart(3, '0')}.pdf`, bytes: await core.extract(splitFile.bytes, groups[i], lib)}); }
+  const input = await core.loadPDF(splitFile.bytes, lib);
+  let nextUpdate = 0;
+  for (let i = 0; i < groups.length; i++) {
+    if (performance.now() >= nextUpdate) {
+      message(`PDF를 분리하는 중… ${i + 1} / ${groups.length}`);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      nextUpdate = performance.now() + 12;
+    }
+    const bytes = await core.extractPages(input, groups[i], lib);
+    files.push({name: `${base}_part-${String(i + 1).padStart(3, '0')}.pdf`, bytes});
+  }
   showResults(files);
 });
 $('downloadAll').onclick = () => run(async () => {

@@ -19,6 +19,13 @@ const core = require('../core.js');
   assert.deepEqual(aa,original);
   const part = await core.extract(aa,[1,0,1],lib), parsed = await lib.PDFDocument.load(part);
   assert.equal(parsed.getPageCount(),3); assert.equal(parsed.getPage(2).getRotation().angle,90);
+  const input = await core.loadPDF(aa,lib);
+  for (const group of [[1],[0,1],[1,0,1]]) {
+    const output = await lib.PDFDocument.load(await core.extractPages(input,group,lib));
+    assert.deepEqual(output.getPages().map(p=>p.getRotation().angle),group.map(i=>i*90));
+    assert.deepEqual(output.getPages().map(p=>p.getSize()),group.map(i=>a.getPage(i).getSize()));
+  }
+  assert.deepEqual(aa,original);
   await assert.rejects(core.extract(aa,[2],lib));
   await assert.rejects(core.loadPDF(new Uint8Array([1,2,3]),lib));
   const zip = new zipLib(); zip.file('part.pdf',part); const reopened=await zipLib.loadAsync(await zip.generateAsync({type:'uint8array'}));
