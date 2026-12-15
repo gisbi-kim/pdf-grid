@@ -97,7 +97,7 @@ async function restoreFile(){
   }catch{if(id===loadGeneration)storageWarning()}
 }
 window.addEventListener('pagehide',saveView);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveView()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveView();else scheduleRender()});
 
 function notice(message){$('toast').textContent=message;clearTimeout(notice.timer);notice.timer=setTimeout(()=>$('toast').textContent='',6000)}
 // Scroll positions are pixel-quantized; do not floor a rounded row boundary
@@ -175,19 +175,20 @@ function zoom(factor,cx=stage.clientWidth/2,cy=stage.clientHeight/2,nextX=cx,nex
 function nearby(item,margin=300){return item.left<stage.scrollLeft+stage.clientWidth+margin&&item.left+item.w*scale>stage.scrollLeft-margin&&item.top<stage.scrollTop+stage.clientHeight+margin&&item.top+item.h*scale>stage.scrollTop-margin}
 function release(item){resident.delete(item);item.linkLayer?.remove();item.linkLayer=null;item.searchTask?.cancel();item.searchTask=null;item.searchLayer?.remove();item.searchLayer=null;item.searchDivs=null;item.marks=null;item.task?.cancel();if(item.canvas){item.canvas.remove();item.canvas.width=0;item.canvas.height=0;item.canvas=null}item.rendered=0;if(!item.task&&item.page){item.page.cleanup();item.page=null}}
 // All sheets fit inside their row, even for rotated or mixed-size pages.
-function nearbyRows(){
+function nearbyRows(margin=300){
   const stride=(cellH+GAP)*scale,top=stage.scrollTop-PAD;
-  const first=Math.max(0,Math.floor((top-300)/stride));
-  const end=Math.ceil((top+stage.clientHeight+300)/stride);
+  const first=Math.max(0,Math.floor((top-margin)/stride));
+  const end=Math.ceil((top+stage.clientHeight+margin)/stride);
   return items.slice(first*cols,end*cols);
 }
 const resident=new Set();
 // Keep a buffer beyond the render margin. Insert only entering rows, in PDF
 // order, so overlapping rows retain focus and text selections while scrolling.
 function mountRows(){
+  const buffer=Math.max(900,stage.clientHeight);
   const stride=(cellH+GAP)*scale,top=stage.scrollTop-PAD;
-  const first=items.length<=64?0:Math.max(0,Math.floor((top-900)/stride)*cols);
-  const end=items.length<=64?items.length:Math.min(items.length,Math.ceil((top+stage.clientHeight+900)/stride)*cols);
+  const first=items.length<=64?0:Math.max(0,Math.floor((top-buffer)/stride)*cols);
+  const end=items.length<=64?items.length:Math.min(items.length,Math.ceil((top+stage.clientHeight+buffer)/stride)*cols);
   if(mounted[0]?.index===first&&mounted.length===end-first)return;
   for(const item of mounted)if(item.index<first||item.index>=end)item.el.remove();
   mounted=items.slice(first,end);
@@ -214,7 +215,6 @@ function scheduleRender(jump=false){
   }
   if(!renderFrame)renderFrame=requestAnimationFrame(()=>{
     renderFrame=0;mountRows();controls();readingTools?.viewport();
-    for(const item of resident)if(!nearby(item,900))release(item);
     renderVisible();paintSearchLayers();saveView();
   });
 }
@@ -226,18 +226,72 @@ function targetScale(item) {
   const dimensionBudget = 8192 / Math.max(item.rawW, item.rawH);
   return Math.min(pageScale * (devicePixelRatio || 1) * samples, pixelBudget, dimensionBudget);
 }
+// Draw the next screen before the keypress. Keep the previous screen for
+// direction reversals, then use any remaining budget for a second step.
+let lastTop=0,readingDirection=1,settleTimer=0;
+let renderQueue=[],wanted=new Set();
+function planScreens(){
+  const top=stage.scrollTop,height=stage.clientHeight,left=stage.scrollLeft,right=left+stage.clientWidth;
+  if(top!==lastTop){
+    readingDirection=Math.sign(top-lastTop);
+    clearTimeout(settleTimer);
+    settleTimer=setTimeout(()=>{settleTimer=0;scheduleRender()},180);
+  }
+  lastTop=top;
+  const step=Math.max(1,Math.floor(height*7/8));
+  const visible=[],forward=[],back=[],extra=[],side=[];
+  for(const item of nearbyRows(Math.max(300,2*step))){
+    const y=item.top,bottom=y+item.h*scale;
+    if(item.left>=right||item.left+item.w*scale<=left){
+      if(nearby(item))side.push(item);
+      continue;
+    }
+    if(y<top+height&&bottom>top){visible.push(item);continue}
+    const below=y>=top+height;
+    const gap=below?y-top-height:top-bottom;
+    const ahead=below===(readingDirection>0);
+    if(gap<step)(ahead?forward:back).push(item);
+    else if(ahead&&gap<2*step)extra.push(item);
+  }
+  // Prioritize the closest rows when moving up. Budget counts offscreen
+  // backing pixels only. Never lower the resolution of the visible pages.
+  if(readingDirection<0){forward.reverse();extra.reverse()}else back.reverse();
+  // Allow room for a full screen in each direction on high-DPI desktops.
+  // Use the smaller budget on devices reporting limited memory.
+  const limit=devicePixelRatio>1&&!(navigator.deviceMemory<=4)?24000000:16000000;
+  let budget=document.hidden?0:limit;
+  // Preserve finished pages behind us, but do not spend decode time on
+  // skipped pages until movement stops. A reversal immediately reprioritizes them.
+  const previous=settleTimer?back.filter(item=>item.canvas):back;
+  for(const item of [...forward,...previous,...extra,...side]){
+    const target=targetScale(item);
+    const pixels=Math.ceil(item.rawW*target)*Math.ceil(item.rawH*target);
+    if(pixels>budget)continue;
+    budget-=pixels;visible.push(item);
+  }
+  wanted=new Set(visible);
+  if(settleTimer){
+    const keepOnly=new Set(previous);
+    renderQueue=visible.filter(item=>!keepOnly.has(item));
+  }else renderQueue=visible;
+}
 function needsRender(item) {
-  if (item.busy || item.failed || !nearby(item)) return false;
+  if (item.busy || item.failed) return false;
   const target = targetScale(item);
   return item.rendered < target * .95 || item.rendered > target * 1.25;
 }
 async function renderVisible(){
-  if(pumping||!doc)return;pumping=true;
+  if(!doc)return;
+  planScreens();
+  for(const item of resident){
+    if(!wanted.has(item)&&(item.canvas||item.task||!nearby(item)))release(item);
+  }
+  if(pumping)return;
+  pumping=true;
   const g=generation,currentDoc=doc;
   async function worker(){
     while(g===generation){
-      const rows=nearbyRows();
-      const item=rows.find(it=>needsRender(it)&&nearby(it,0))||rows.find(needsRender);
+      const item=renderQueue.find(needsRender);
       if(!item)break;
       item.busy=true;
       let canvas=null;
@@ -245,16 +299,16 @@ async function renderVisible(){
         const page=item.page||await currentDoc.getPage(item.index+1);
         if(g!==generation){page.cleanup();break}
         item.page=page;resident.add(item);
-        if(!nearby(item)){release(item);continue}
+        if(!wanted.has(item)){release(item);continue}
         updatePageSize(item,page.getViewport({scale:1}));
         renderPDFLinks(item,page,currentDoc,g);
         const target=targetScale(item),vp=page.getViewport({scale:target});canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
         item.task=page.render({canvasContext:canvas.getContext('2d'),viewport:vp});await item.task.promise;
-        if(g!==generation||!nearby(item,900))continue;
+        if(g!==generation||!wanted.has(item))continue;
         if(item.canvas){item.canvas.remove();item.canvas.width=0;item.canvas.height=0}
         item.el.prepend(canvas);item.canvas=canvas;canvas=null;item.rendered=target;
       }catch(e){if(e.name!=='RenderingCancelledException'&&g===generation){item.failed=true;notice(`${item.index+1}쪽 표시 오류: ${e.message}`)}}
-      finally{item.busy=false;item.task=null;if(canvas){canvas.width=0;canvas.height=0}if(g!==generation||!nearby(item,900))release(item)}
+      finally{item.busy=false;item.task=null;if(canvas){canvas.width=0;canvas.height=0}if(g!==generation||!wanted.has(item))release(item)}
     }
   }
   // Limit simultaneous canvas allocations at high zoom.
@@ -270,7 +324,7 @@ function selectSheet(index){
   selectedSheet?.classList.add('selected');
 }
 async function layout(){
-  if(!doc)return;const g=++generation;items.forEach(release);items=[];selectedSheet=null;mounted=[];world.replaceChildren();
+  if(!doc)return;const g=++generation;items.forEach(release);items=[];selectedSheet=null;mounted=[];clearTimeout(settleTimer);settleTimer=0;lastTop=0;readingDirection=1;renderQueue=[];wanted.clear();world.replaceChildren();
   try{
     const page=await doc.getPage(1);if(g!==generation)return;
     const size=page.getViewport({scale:1});cellW=size.width;cellH=size.height;

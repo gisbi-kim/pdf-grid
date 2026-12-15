@@ -12,7 +12,7 @@ function section(start,end){
 }
 test('row window includes every sheet intersecting the preload margin',()=>{
   const ctx={items:Array.from({length:241},(_,i)=>i),cellH:800,GAP:20,PAD:32,stage:{clientHeight:871}};
-  vm.runInNewContext(section('function nearbyRows()', 'const resident='),ctx);
+  vm.runInNewContext(section('function nearbyRows(', 'const resident='),ctx);
   for(const cols of [1,2,7,10])for(const scale of [.08,.9,4]){
     Object.assign(ctx,{cols,scale});
     for(const top of [0,32,300,900,2310,26000,100000]){
@@ -74,4 +74,35 @@ test('a result spanning text runs moves its active state without rebuilding mark
   assert.deepEqual([a,b,c].map(m=>m.classList.active),[false,false,true]);
   ctx.searchActive=0;ctx.paintSearchLayers();
   assert.deepEqual([a,b,c].map(m=>m.classList.active),[true,true,false]);
+});
+
+test('page turns prepare both directions before speculative work and bound the offscreen pixels',()=>{
+  const items=Array.from({length:50},(_,index)=>({
+    index,top:index*400,left:0,w:500,h:400,rawW:500,rawH:400
+  }));
+  const ctx=vm.createContext({
+    stage:{scrollTop:4000,clientHeight:800,scrollLeft:0,clientWidth:500},
+    setTimeout:()=>0,clearTimeout(){},document:{hidden:false},navigator:{deviceMemory:8},devicePixelRatio:1,
+    scale:1,nearbyRows:()=>items,targetScale:()=>1
+  });
+  vm.runInContext(section('let lastTop=', 'function needsRender('),ctx);
+  const queue=()=>Array.from(vm.runInContext('planScreens();renderQueue',ctx),it=>it.index);
+  assert.deepEqual(queue(),[10,11,12,13,9,8,14,15]);
+  ctx.stage.scrollTop=3600;
+  assert.deepEqual(queue(),[9,10,8,7,11,12,6,5]);
+  ctx.setTimeout=()=>1;
+  ctx.stage.scrollTop=4000;
+  items[9].canvas={};
+  assert.deepEqual(queue(),[10,11,12,13,14,15]);
+  assert.ok(vm.runInContext('wanted.has(nearbyRows()[9])&&!wanted.has(nearbyRows()[8])',ctx));
+  vm.runInContext('settleTimer=0',ctx);
+  ctx.stage.scrollTop=3600;ctx.setTimeout=()=>0;
+  ctx.targetScale=()=>5;
+  assert.deepEqual(queue(),[9,10,8,7,11]);
+  ctx.devicePixelRatio=2;
+  assert.deepEqual(queue(),[9,10,8,7,11,12]);
+  ctx.navigator.deviceMemory=4;
+  assert.deepEqual(queue(),[9,10,8,7,11]);
+  ctx.document.hidden=true;
+  assert.deepEqual(queue(),[9,10]);
 });
