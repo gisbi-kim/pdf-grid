@@ -533,6 +533,24 @@ $('open').onclick=$('openEmpty').onclick=()=>$('file').click();$('file').onchang
 $('cols').onchange=()=>{const page=currentPage();cols=Math.max(1,Math.min(10,Math.round(Number($('cols').value)||2)));$('cols').value=cols;fit();go(page);if(doc)$('status').textContent=`전체 ${doc.numPages}쪽 · ${cols}열 × ${Math.ceil(doc.numPages/cols)}행 · 스크롤 이동 · Ctrl/⌘ + 휠 확대`};
 function scrollGridTo(top){stage.scrollTop=Math.max(0,Math.min(maxGridScrollTop(),top));stage.scrollLeft=0;controls();scheduleRender(true)}
 function go(n){if(!doc||!items.length)return;const page=Math.max(1,Math.min(doc.numPages,Math.round(n)||1)),row=Math.floor((page-1)/cols);scrollGridTo(row===0?0:PAD+row*(cellH+GAP)*scale)}
+function handlePageKey(event){
+  if(event.key!=='PageDown'&&event.key!=='PageUp')return false;
+  if(event.isComposing||!doc||!items.length)return false;
+  event.preventDefault();
+  moveScreen(event.key==='PageDown'?1:-1);
+  return true;
+}
+// Match Chromium's page step with one eighth of the viewport overlapping.
+// Unlike row navigation, keep the horizontal reading position at high zoom.
+function moveScreen(direction){
+  if(!doc||!items.length||!stage.clientHeight)return;
+  const step=Math.max(1,Math.floor(stage.clientHeight*7/8));
+  const top=Math.max(0,Math.min(maxGridScrollTop(),stage.scrollTop+direction*step));
+  if(top===stage.scrollTop)return;
+  pendingSearchCenter=null;
+  stage.scrollTop=top;
+  scheduleRender(true);
+}
 function moveRows(direction){
   if(!canMoveRows(direction))return false;
   const top=stage.scrollTop,row=Math.floor((currentPage()-1)/cols)+direction;
@@ -707,7 +725,7 @@ for(const type of ['click','dblclick'])stage.addEventListener(type,e=>{
 },true);
 window.addEventListener('blur',clearTouch);window.addEventListener('pagehide',clearTouch);
 // End touch gestures.
-document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.target.closest?.('input,textarea,select,[contenteditable],#pdfOutline')||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;if(e.key==='ArrowRight'){e.preventDefault();moveRows(1)}else if(e.key==='ArrowLeft'){e.preventDefault();moveRows(-1)}else if(e.key==='0')fit();else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(1/1.25)});
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.target.closest?.('input,textarea,select,[contenteditable],#pdfOutline')||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;if(handlePageKey(e))return;if(e.key==='ArrowRight'){e.preventDefault();moveRows(1)}else if(e.key==='ArrowLeft'){e.preventDefault();moveRows(-1)}else if(e.key==='0')fit();else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(1/1.25)});
 if(desktopTab)$('file').multiple=true;
 let dragDepth=0;window.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;$('drop').style.display='flex'});window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;$('drop').style.display='none'}});
 async function dropPdfFiles(e){e.preventDefault();dragDepth=0;$('drop').style.display='none';

@@ -13,7 +13,7 @@ function fixture({pages=61,cols=2,scale=.91,cellH=841.89,height=620}={}){
  const max=Math.max(0,Math.ceil((Math.ceil(pages/cols)*(cellH+20)-20)*scale+64)-height);
  let top=0,handler;
  const stage={clientHeight:height,scrollHeight:max+height,scrollLeft:0,get scrollTop(){return top},set scrollTop(v){top=Math.min(max,Math.max(0,Math.round(v)))}};
- const c=vm.createContext({stage,doc:{numPages:pages},items:Array(pages).fill({}),cols,scale,fitScale:scale,cellH,GAP:20,PAD:32,$:id=>elements[id],scheduleRender(){},document:{addEventListener(type,fn){handler=fn}},fit(){},zoom(){}});
+ const c=vm.createContext({stage,pendingSearchCenter:null,doc:{numPages:pages},items:Array(pages).fill({}),cols,scale,fitScale:scale,cellH,GAP:20,PAD:32,$:id=>elements[id],scheduleRender(){},document:{addEventListener(type,fn){handler=fn}},fit(){},zoom(){}});
  vm.runInContext(current+movement+keyboard,c);vm.runInContext("controls()",c);
  const key=(key,props={})=>{let prevented=false;handler({key,target:{closest:()=>false},preventDefault(){prevented=true},...props});return prevented};
  return {c,stage,max,elements,key};
@@ -45,4 +45,36 @@ test('editing and modified arrows retain their native behavior',()=>{
  for(const props of [{shiftKey:true},{ctrlKey:true},{metaKey:true},{altKey:true},{defaultPrevented:true},{target:{closest:()=>({})}}]){
   const top=f.stage.scrollTop;assert.equal(f.key('ArrowRight',props),false);assert.equal(f.stage.scrollTop,top);
  }
+});
+
+test('PageDown and PageUp preserve overlap and horizontal pan, including repeat and endpoints',()=>{
+  for(const height of [1,410,770,1200]){
+    const f=fixture({pages:15,height});
+    const step=Math.max(1,Math.floor(height*7/8));
+    f.stage.scrollLeft=145;
+    f.c.pendingSearchCenter={};
+    assert.ok(f.key('PageDown'));
+    assert.equal(f.stage.scrollTop,step);
+    assert.equal(f.c.pendingSearchCenter,null);
+    assert.ok(f.key('PageDown',{repeat:true}));
+    assert.equal(f.stage.scrollTop,step*2);
+    assert.ok(f.key('PageUp'));
+    assert.equal(f.stage.scrollTop,step);
+    f.stage.scrollTop=f.max-1;f.key('PageDown');f.key('PageDown');
+    assert.equal(f.stage.scrollTop,f.max);
+    f.stage.scrollTop=1;f.key('PageUp');f.key('PageUp');
+    assert.equal(f.stage.scrollTop,0);
+    assert.equal(f.stage.scrollLeft,145);
+  }
+});
+test('paging leaves native shortcuts, editing and empty viewers alone',()=>{
+  const f=fixture();
+  for(const key of ['PageUp','PageDown']){
+    for(const props of [{isComposing:true},{shiftKey:true},{ctrlKey:true},{metaKey:true},{altKey:true},{defaultPrevented:true},{target:{closest:()=>({})}}]){
+      f.stage.scrollTop=100;
+      assert.equal(f.key(key,props),false);
+      assert.equal(f.stage.scrollTop,100);
+    }
+    assert.equal(fixture({pages:0}).key(key),false);
+  }
 });
